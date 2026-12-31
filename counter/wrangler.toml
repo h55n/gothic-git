@@ -1,9 +1,9 @@
-# The Gothic Git visitor counter. Make the KV namespace with `npx wrangler kv namespace create COUNTS` and put
-# the id it prints below, then `npx wrangler deploy`.
+# The Gothic Git visitor counter. `npx wrangler deploy` (Wrangler 4.45 or newer) makes the database on your
+# Cloudflare account the first time, and writes its id back here. So does the Deploy to Cloudflare button.
 name = "gothic-git-counter"
 main = "worker.js"
 compatibility_date = "2026-12-01"
 
-[[kv_namespaces]]
-binding = "COUNTS"
-id = "PUT-YOUR-KV-NAMESPACE-ID-HERE"
+[[d1_databases]]
+binding = "DB"
+database_name = "gothic-git-counter"

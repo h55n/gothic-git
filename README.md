@@ -245,15 +245,22 @@ A README cannot run code, so "all in one world" means every picture in it is dra
 
 ## A visitor counter of our own
 
-A counter is the one piece that cannot be a picture made ahead of time: it has to add one each time someone opens your profile, so it needs something running that answers every visit. GitHub Pages and a README image only serve files, so they cannot count by themselves.
+<p align="center"><img src="examples/counter-candle.svg" alt="pilgrims: 1,237, beside a candle in a pointed niche"> <img src="examples/counter-bell.svg" alt="pilgrims: 1,238, beside a bell in its belfry"></p>
 
-[`counter/`](counter/) is a tiny Cloudflare Worker that does it. It keeps the count in Cloudflare's free key-value store and answers with a badge whose letters are the cards' own, written once by the Blood pen into [`counter/glyphs.json`](counter/glyphs.json). To run your own, with a free Cloudflare account:
+A counter is the one piece that cannot be a picture made ahead of time: it has to add one each time someone opens your profile, so something has to answer every visit. A README image and GitHub Pages only serve files, so they cannot count by themselves.
+
+[`counter/`](counter/) is a tiny Cloudflare Worker that does it. It keeps each count in a small database and answers with a parchment badge: the red word, a candle whose flame sways and whose glow breathes (or a bell that swings in its belfry), and the number inked in as the page opens, in the cards' own letters, written once by the Blood pen into [`counter/glyphs.json`](counter/glyphs.json).
+
+To run one, with a free Cloudflare account, press the button and follow its steps. It copies the folder, makes the database and deploys the worker:
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/h55n/gothic-cards/tree/main/counter)
+
+Or from a terminal, with Wrangler 4.45 or newer, which makes the database by itself the first time:
 
 ```sh
 cd counter
 npx wrangler login
-npx wrangler kv namespace create COUNTS     # put the id it prints into wrangler.toml
-npx wrangler deploy                          # prints your worker's address
+npx wrangler deploy      # prints your worker's address
 ```
 
 Then put it in your README, with your GitHub name:
@@ -262,7 +269,15 @@ Then put it in your README, with your GitHub name:
 <img src="https://gothic-git-counter.YOU.workers.dev/YOUR-NAME.svg?label=pilgrims" alt="Visitors">
 ```
 
-`label` sets the red word. Add `add=0` to show the count without adding to it. The worker tells GitHub's image proxy not to keep the picture, so each visit counts and shows the new number. `node counter/test.mjs` runs it locally with a stand-in store.
+| Setting | What it does |
+| --- | --- |
+| `look=candle` | A candle in a pointed niche. This is the default. |
+| `look=bell` | A bell swinging in its belfry. |
+| `look=plain` | The word and the number only. |
+| `label=pilgrims` | The red word, up to 24 letters. The default is `visitors`. |
+| `add=0` | Shows the count without adding to it. |
+
+One worker can count for any number of people, each under their own name, so a single counter can serve a whole team or everyone who uses the site. The free plan answers 100,000 views a day. The worker tells GitHub's image proxy not to keep the picture, so each view counts and shows the new number. `node counter/test.mjs` runs it locally with a stand-in database.
 
 ## Draw a card on your own computer
 

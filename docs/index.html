@@ -258,7 +258,9 @@ const fmt = n => Number(n).toLocaleString('en-US')
 let facts = {}, repos = [], cards = [], user = '', profile = null, persona = PERSONAS[0], scores = [], honours = [], recent = {}
 const plugins = { gothic: true, visitors: false, stats: false, streak: false, trophies: false, graph: false }
 const STYLE = { glass: 'ruby', initial: 'illuminated', frame: 'rule', motion: 'auto', seed: 7 }
-let counterUrl = ''
+// A shared counter that anyone may use, once one is running; people can still paste their own.
+const SHARED_COUNTER = ''
+let counterUrl = SHARED_COUNTER, counterLook = 'candle', counterLabel = 'pilgrims'
 
 const worker = new Worker('worker.js')
 const waiting = new Map()
@@ -639,7 +641,7 @@ function palette() {
 
 /** The add-ons, in the colors of the cards. */
 const PLUGINS = {
-  gothic: { label: 'Gothic Git visitor counter', note: 'Counts each visit and writes the number in the cards\' own letters. It runs as a tiny worker on your free Cloudflare account; the steps are in the counter folder of the Gothic Git repository. Paste its address here.', url: u => counterUrl ? `${counterUrl.replace(/\/+$/, '')}/${u}.svg` : '' },
+  gothic: { label: 'Gothic Git visitor counter', note: 'Counts each visit and inks the number in, in the cards\' own letters, beside a candle that flickers or a bell that swings. It runs as a tiny worker on a free Cloudflare account, deployed with one button from the counter folder of the Gothic Git repository. Paste its address here.', url: u => counterUrl ? `${counterUrl.replace(/\/+$/, '')}/${u}.svg?look=${counterLook}&label=${encodeURIComponent(counterLabel)}` : '' },
   visitors: { label: 'Komarev visitor counter', note: 'A visitor counter run by komarev.com, with nothing to set up.', url: u => `https://komarev.com/ghpvc/?username=${u}&color=7a1418&style=flat-square&label=PILGRIMS` },
   stats: { label: 'GitHub stats service', note: 'Stars, commits, pull requests and issues, from github-readme-stats.', url: u => `https://github-readme-stats.vercel.app/api?username=${u}&show_icons=true&hide_border=false&bg_color=efe6d3&title_color=7a1418&text_color=2a2220&icon_color=b8862b&border_color=cdbfa6` },
   streak: { label: 'Streak service', note: 'Current and longest streak, from streak-stats.', url: u => `https://streak-stats.demolab.com?user=${u}&background=EFE6D3&border=CDBFA6&stroke=CDBFA6&ring=7A1418&fire=B8862B&currStreakNum=2A2220&sideNums=2A2220&currStreakLabel=7A1418&sideLabels=7A1418&dates=7D6D5D` },
@@ -660,8 +662,17 @@ function plug() {
     if (k === 'gothic') {
       const inp = document.createElement('input'); inp.placeholder = 'https://gothic-git-counter.you.workers.dev'; inp.value = counterUrl; inp.setAttribute('aria-label', 'Counter address'); inp.style.width = '100%'
       inp.addEventListener('input', () => { counterUrl = /^https:\/\/[^\s"<>]+$/.test(inp.value.trim()) ? inp.value.trim() : ''; layout(); write() })
-      d.append(inp)
-      if (counterUrl) { const img = document.createElement('img'); img.alt = p.label; img.src = p.url(encodeURIComponent(user)) + '?add=0'; d.append(img) }
+      const look = document.createElement('select'); look.setAttribute('aria-label', 'Counter picture')
+      for (const [v, t] of [['candle', 'A candle in a niche'], ['bell', 'A bell in its belfry'], ['plain', 'Words only']]) { const o = document.createElement('option'); o.value = v; o.textContent = t; look.append(o) }
+      look.value = counterLook
+      const word = document.createElement('input'); word.value = counterLabel; word.maxLength = 24; word.setAttribute('aria-label', 'Counter word')
+      const again = () => { layout(); write(); plug() }
+      look.addEventListener('change', () => { counterLook = look.value; again() })
+      word.addEventListener('change', () => { counterLabel = word.value.replace(/[^\p{L}\p{N} .'-]/gu, '').slice(0, 24) || 'visitors'; again() })
+      inp.addEventListener('change', again)
+      const row = document.createElement('div'); row.className = 'sizes'; row.append(look, word)
+      d.append(inp, row)
+      if (counterUrl) { const img = document.createElement('img'); img.alt = p.label; img.src = p.url(encodeURIComponent(user)) + '&add=0'; d.append(img) }
     } else {
       const img = document.createElement('img'); img.loading = 'lazy'; img.alt = p.label; img.src = p.url(encodeURIComponent(user))
       img.addEventListener('error', () => { img.replaceWith(Object.assign(document.createElement('p'), { textContent: 'This service did not answer just now; it will draw on your profile.' })) })
