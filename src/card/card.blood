@@ -575,14 +575,18 @@ pub fn card_parts(c: CardSpec, m: Moment, stage: Stage) -> (Vec<V3>, u64, Box, S
         if stats {
             // Each figure: its name in red, a gold lozenge, the number in black.
             let label_w: f32 = 0.0
-            for fg in figures { label_w = max(label_w, measure(fg.0)) }
+            let value_w: f32 = 0.0
+            for fg in figures { label_w = max(label_w, measure(fg.0)); value_w = max(value_w, measure(fg.1)) }
+            // Names, lozenge and numbers all fit across the room, so a long name is never run into.
+            let fs = min(small, room / max(label_w + value_w + 11.0, 1.0))
+            let fnib = Nib { wide: fs * 1.35, hair: max(fs * 0.12, 0.8) }
             for i in 0..figures.len() {
                 let fg = figures[i]
                 let yy = y + f(i) * line_gap
-                let _ = ink.write(fg.0, x0, yy, small, Nib { ink: 2, ..body_nib }, c.seed + 20 + i.to_u32())
-                let lx = x0 + label_w * small + small * 5.0
-                ink.lozenge(v2(lx, yy - small * 3.2), small * 0.75, 3)
-                let _ = ink.write(fg.1, lx + small * 3.0, yy, small, body_nib, c.seed + 40 + i.to_u32())
+                let _ = ink.write(fg.0, x0, yy, fs, Nib { ink: 2, ..fnib }, c.seed + 20 + i.to_u32())
+                let lx = x0 + label_w * fs + fs * 6.5
+                ink.lozenge(v2(lx, yy - fs * 3.2), fs * 0.75, 3)
+                let _ = ink.write(fg.1, lx + fs * 3.5, yy, fs, fnib, c.seed + 40 + i.to_u32())
             }
         } else {
             for i in 0..n_rows {

@@ -553,7 +553,7 @@ function layout() {
     if (!cv) continue
     const w = showWidth(c)
     if (!row || used + w > 1000) { row = document.createElement('div'); row.className = 'row2'; pane.append(row); used = 0 }
-    cv.style.width = `${(w / 1000) * 100}%`
+    cv.style.width = `calc(${w / 10}% - 4px)`
     row.append(cv)
     used += w + 10
   }
