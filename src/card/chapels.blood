@@ -1,0 +1,174 @@
+/// More of the gothic city for the cards, built from its own stonework: a chapel with its tower and spire, a lone
+/// spire tower, and a great west portal seen straight on. Flags on them blow in the wind when a card moves.
+namespace city
+
+/// Draws the flags, bunting and smoke that a model only signed up for, as they are at `t` of their loop.
+fn Kit.wind(mut k: Kit, t: f32) {
+    let all = Movers { list: k.movers.clone(), trails: k.trails.clone(), shades: k.shades.clone() }
+    for i in 0..all.list.len() {
+        let m = all.list[i]
+        if m.kind == Motion.Flag || m.kind == Motion.Bunting || m.kind == Motion.Smoke { k.play(all, i, t) }
+    }
+    k.movers = []
+}
+
+fn room_of(move k: Kit, left: f32, right: f32, top: f32, bottom: f32) -> Room {
+    let day = Daylight { lamps: k.lamps.clone() }
+    Room { kit: k, looks: all_looks(), paints: dyes(), day, hand: Hand {}, tint: Tint {}, left, right, top, bottom }
+}
+
+/// Side windows along a wall that runs from z0 to z1 at x = `side`, facing out, with buttresses between them.
+fn Kit.side_bays(mut k: Kit, side: f32, z0: f32, z1: f32, bays: u64, tall: f32) {
+    let s: f32 = if side > 0.0 { 1.0 } else { -1.0 }
+    for i in 0..bays {
+        let z = z0 + (z1 - z0) * (f(i) + 0.5) / f(bays)
+        let back = k.put(shift(side, 0.0, z).then(turn_y(s * PI * 0.5)))
+        k.look = STONE
+        k.window(0.0, 1.3, 0.55, tall - 3.4, 2, JEWELS, 0.25)
+        k.lamp(v3(0.0, 2.6, -1.2), 0.5, 0.6, 3.0, v3(1.0, 0.72, 0.4))
+        k.at = back
+    }
+    for i in 0..bays + 1 {
+        let z = z0 + (z1 - z0) * f(i) / f(bays)
+        let back = k.put(shift(side, 0.0, z).then(turn_y(s * PI * 0.5)))
+        k.look = STONE
+        k.buttress(0.0, 0.0, 0.0, 0.5, 0.9, tall * 0.92, 3)
+        k.pinnacle(0.0, tall * 0.92, 0.35, 0.36, 0.7, 0.9)
+        k.at = back
+    }
+}
+
+/// A small church on a stone plinth: a nave with pointed windows and buttresses, a west front with a portal and a
+/// rose, and a tower whose spire carries a pennant. `t` is the moment of the wind, from 0 to 1.
+pub fn chapel_room(t: f32) -> Room {
+    let k = Kit.new(21)
+    // The plinth and a stair up to the door.
+    k.look = DARK_STONE
+    k.box(-7.4, -0.9, -12.6, 5.0, 0.0, 3.6)
+    k.look = PAVING
+    k.box(-7.2, 0.0, -12.4, 4.8, 0.06, 3.4)
+    k.look = DARK_STONE
+    k.steps(-1.4, 1.4, 0.06, 3.5, 0.3, 3)
+    // The nave: walls, a steep slate roof, and its bays.
+    let wall: f32 = 6.2
+    k.look = STONE
+    k.box(-2.6, 0.0, -11.0, 2.6, wall, 0.0)
+    k.look = SLATES
+    k.prism([v2(3.05, wall - 0.1), v2(0.0, wall + 4.2), v2(-3.05, wall - 0.1)], -11.3, 0.25)
+    k.look = CARVED
+    k.cresting(-0.0, 0.0, wall + 4.2, 0.0, 0.2)
+    k.side_bays(2.6, -10.6, -0.6, 4, wall)
+    k.side_bays(-2.6, -10.6, -0.6, 4, wall)
+    // The west front: a gabled wall with a portal, a rose over it, and pinnacles at its corners.
+    let front = k.put(shift(0.0, 0.0, 0.0))
+    k.look = STONE
+    k.plate([v2(2.9, 0.0), v2(2.9, wall + 0.2), v2(0.0, wall + 4.6), v2(-2.9, wall + 0.2), v2(-2.9, 0.0)], [ring2(0.0, wall - 0.4, 1.15, 36), opening(0.0, 0.0, 0.85, 2.0, 1.9, 9)], -0.1, 0.45)
+    let b2 = k.put(shift(0.0, 0.0, 0.45))
+    k.portal(0.0, 0.85, 2.0, 3, 0.6)
+    k.rose(0.0, wall - 0.4, 1.15, 8, JEWELS, 0.3)
+    k.look = STONE
+    k.budded(0.0, wall + 0.2, 2.95, 4.4, 0.1, 0.2)
+    k.look = GLASS_GOLD
+    k.flat([v3(-0.85, 0.0, -0.3), v3(0.85, 0.0, -0.3), v3(0.85, 2.6, -0.3), v3(-0.85, 2.6, -0.3)])
+    k.lamp(v3(0.0, 1.4, -1.2), 0.8, 0.5, 3.0, v3(1.0, 0.7, 0.35))
+    k.at = b2
+    k.look = STONE
+    for s in 0..2 {
+        let x: f32 = if s == 0 { -2.75 } else { 2.75 }
+        k.buttress(x, 0.0, 0.45, 0.6, 0.9, wall * 0.9, 3)
+        k.pinnacle(x, wall * 0.9, 0.75, 0.5, 1.0, 1.4)
+    }
+    k.at = front
+    // The tower at the north-west corner, with a spire and its pennant.
+    let tw: f32 = 2.8
+    let th: f32 = 10.5
+    let tb = k.put(shift(-4.7, 0.0, -1.6))
+    k.look = STONE
+    k.box(-tw * 0.5, 0.0, -tw * 0.5, tw * 0.5, th, tw * 0.5)
+    k.shelf(-tw * 0.5, -tw * 0.5, tw * 0.5, tw * 0.5, th * 0.45, 0.18, 0.3)
+    k.shelf(-tw * 0.5, -tw * 0.5, tw * 0.5, tw * 0.5, th - 0.1, 0.24, 0.4)
+    for q in 0..4 {
+        let b3 = k.put(turn_y(f(q) * PI * 0.5))
+        k.window(0.0, th - 3.6, 0.42, 2.0, 2, VOID, -0.05)
+        k.parapet(-tw * 0.5 + 0.2, tw * 0.5 - 0.2, th + 0.3, tw * 0.5 + 0.02, 0.7)
+        k.at = b3
+    }
+    for q in 0..4 {
+        let sx: f32 = if q & 1 == 0 { 1.0 } else { -1.0 }
+        let sz: f32 = if q & 2 == 0 { 1.0 } else { -1.0 }
+        k.pinnacle(sx * (tw * 0.5 - 0.2), th + 0.3, sz * (tw * 0.5 - 0.2), 0.36, 0.8, 1.2)
+    }
+    k.spire(0.0, th + 0.2, 0.0, 1.05, 6.8)
+    k.flagpole(v3(0.0, th + 9.6, 0.0), 1.0, 2.8, 0.85, CRIMSON, MUSTARD)
+    k.at = tb
+    // A bell-cote pennant at the east end, so the wind shows on both.
+    k.flagpole(v3(0.0, wall + 4.3, -10.9), 1.2, 2.2, 0.7, MUSTARD, CRIMSON)
+    k.wind(t)
+    room_of(k, 8.6, 10.6, 23.2, 6.6)
+}
+
+/// A tall spire tower alone on its plinth: buttressed corners, a bell stage, a ring of pinnacles, and a pennant.
+pub fn spire_room(t: f32) -> Room {
+    let k = Kit.new(23)
+    k.look = DARK_STONE
+    k.box(-3.6, -0.9, -3.6, 3.6, 0.0, 3.6)
+    k.look = PAVING
+    k.box(-3.4, 0.0, -3.4, 3.4, 0.06, 3.4)
+    let w: f32 = 3.2
+    let h: f32 = 13.0
+    k.look = STONE
+    k.box(-w * 0.5, 0.0, -w * 0.5, w * 0.5, h, w * 0.5)
+    k.shelf(-w * 0.5, -w * 0.5, w * 0.5, w * 0.5, h * 0.35, 0.18, 0.3)
+    k.shelf(-w * 0.5, -w * 0.5, w * 0.5, w * 0.5, h * 0.68, 0.18, 0.3)
+    k.shelf(-w * 0.5, -w * 0.5, w * 0.5, w * 0.5, h - 0.1, 0.26, 0.42)
+    for q in 0..4 {
+        let back = k.put(turn_y(f(q) * PI * 0.5))
+        k.look = STONE
+        k.window(0.0, h * 0.68 + 0.6, 0.5, h * 0.32 - 2.6, 2, VOID, -0.05)
+        k.window(0.0, h * 0.35 + 0.8, 0.32, h * 0.33 - 2.8, 1, JEWELS, 0.1)
+        k.portal(0.0, 0.55, 1.6, 2, w * 0.5 + 0.02)
+        k.parapet(-w * 0.5 + 0.2, w * 0.5 - 0.2, h + 0.32, w * 0.5 + 0.02, 0.8)
+        for s in 0..2 {
+            let x: f32 = if s == 0 { -w * 0.5 + 0.3 } else { w * 0.5 - 0.3 }
+            k.buttress(x, 0.0, w * 0.5, 0.55, 0.8, h * 0.86, 4)
+        }
+        k.at = back
+    }
+    for q in 0..4 {
+        let sx: f32 = if q & 1 == 0 { 1.0 } else { -1.0 }
+        let sz: f32 = if q & 2 == 0 { 1.0 } else { -1.0 }
+        k.pinnacle(sx * (w * 0.5 - 0.22), h + 0.3, sz * (w * 0.5 - 0.22), 0.42, 1.0, 1.8)
+    }
+    k.spire(0.0, h + 0.25, 0.0, 1.25, 8.6)
+    k.flagpole(v3(0.0, h + 11.6, 0.0), 1.1, 3.0, 0.9, CRIMSON, MUSTARD)
+    k.wind(t)
+    room_of(k, 5.4, 5.4, 28.2, 4.4)
+}
+
+/// A great west portal seen straight on: deep orders of moldings, a rose in the gable, pinnacles at either side,
+/// and candlelight through the open doors.
+pub fn portal_room() -> Room {
+    let k = Kit.new(25)
+    let _ = k.put(Xf { x: RIGHT, y: UP, z: EYE.mul(-1.0) })
+    k.look = STONE
+    let wide: f32 = 4.2
+    let wall: f32 = 6.4
+    k.plate([v2(wide, -0.4), v2(wide, wall), v2(0.0, wall + 3.6), v2(-wide, wall), v2(-wide, -0.4)], [opening(0.0, 0.0, 1.05, 2.4, 1.9, 9), ring2(0.0, wall - 0.3, 1.25, 40)], -0.3, 0.0)
+    k.portal(0.0, 1.05, 2.4, 4, 1.0)
+    k.rose(0.0, wall - 0.3, 1.25, 10, JEWELS, 0.25)
+    k.look = STONE
+    k.gablet(0.0, 4.1, 2.4, 1.9, 0.3, 1.0, 0.22)
+    k.budded(0.0, wall, wide + 0.05, 3.6, 0.05, 0.22)
+    k.look = CARVED
+    k.arcade(-wide + 0.4, wide - 0.4, 0.2, 1.3, 9, 0.0)
+    k.look = STONE
+    for s in 0..2 {
+        let x: f32 = if s == 0 { -wide + 0.35 } else { wide - 0.35 }
+        k.buttress(x, -0.4, 0.0, 0.7, 0.6, wall * 0.95, 4)
+        k.pinnacle(x, wall * 0.95 - 0.4, 0.3, 0.6, 1.2, 1.8)
+    }
+    k.look = GLASS_GOLD
+    k.flat([v3(-1.05, 0.0, -0.4), v3(1.05, 0.0, -0.4), v3(1.05, 3.4, -0.4), v3(-1.05, 3.4, -0.4)])
+    k.lamp(v3(0.0, 1.5, -1.5), 0.9, 0.6, 3.5, v3(1.0, 0.7, 0.35))
+    room_of(k, 5.2, 5.2, 11.0, 1.0)
+}

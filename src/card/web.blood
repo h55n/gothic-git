@@ -1,0 +1,85 @@
+/// What the card builder page calls. The page hands over a card's settings, and the facts about someone's GitHub,
+/// as the same `key = value` lines the Action uses; Blood draws the card and hands back its dots.
+/// The page itself only fetches the facts, keeps the form, and puts the dots on the screen.
+namespace city.cardweb
+
+fn text_of(b: [u8]) -> str { std.text.from_utf8_slice(b) ?? "" }
+
+fn facts(data: [u8]) -> Map<str, str> {
+    let out: Map<str, str> = Map.new()
+    for line in text_of(data).lines() {
+        let l = line.trim()
+        let at = l.find("=") catch { NotFound => { continue } }
+        out.insert(l[0..at].trim(), l[at + 1..l.len()].trim())
+    }
+    out
+}
+
+fn spec_of(settings: [u8], data: [u8]) -> city.CardSpec {
+    let c = city.CardSpec {}
+    let d = facts(data)
+    for line in text_of(settings).lines() {
+        let l = line.trim()
+        if l.is_empty() || l.starts_with("#") { continue }
+        let at = l.find("=") catch { NotFound => { continue } }
+        let key = l[0..at].trim()
+        c.set(key, city.fill(city.expand(key, l[at + 1..l.len()].trim(), d), d))
+    }
+    city.fill_defaults(mut c, d)
+    c
+}
+
+/// How large a card is drawn: width times 65536 plus height, in dots.
+@export("gc_size")
+pub fn size(settings: [u8], data: [u8]) -> u32 {
+    let c = spec_of(settings, data)
+    let (w, h) = c.size()
+    ((w * 2) * 65536 + h * 2).to_u32()
+}
+
+/// Draws the card still, as red, green, blue and full cover, a byte each, into `out`, which is as large as `gc_size` says.
+/// `look` 1 draws only the picture's outlines, as the moving rose starts. Returns 1 when it drew.
+/// Draws a card with its picture laid in from `layer` (and a header's right-hand one from `layer2`), a picture of the room drawn beforehand (`lw` dots wide,
+/// red, green, blue and cover), so a room shows in the page in a moment instead of a minute. Returns 1 when it drew.
+@export("gc_draw_layered")
+pub fn draw_layered(settings: [u8], data: [u8], mut out: [u8], layer: [u8], lw: u32, layer2: [u8], lw2: u32) -> u32 {
+    let c = spec_of(settings, data)
+    let done = false
+    provide { std.tasks.PoolTasks } {
+        let (px, w, b) = city.card_at(c, city.Moment { look: "layer" }, city.Stage.new(1))
+        city.lay_layer(mut px, w, b, layer, lw.to_u64())
+        city.lay_layer(mut px, w, city.Box { x: b.x2, y: b.y2, w: b.w2, h: b.h2 }, layer2, lw2.to_u64())
+        if px.len() * 4 == out.len() {
+            for i in 0..px.len() {
+                let q = px[i]
+                out[i * 4] = (city.to_screen(q.x) * 255.0 + 0.5).to_u8()
+                out[i * 4 + 1] = (city.to_screen(q.y) * 255.0 + 0.5).to_u8()
+                out[i * 4 + 2] = (city.to_screen(q.z) * 255.0 + 0.5).to_u8()
+                out[i * 4 + 3] = 255
+            }
+            done = true
+        }
+    }
+    if done { 1 } else { 0 }
+}
+
+@export("gc_draw")
+pub fn draw(settings: [u8], data: [u8], mut out: [u8], look: u32) -> u32 {
+    let c = spec_of(settings, data)
+    let done = false
+    provide { std.tasks.PoolTasks } {
+        let (px, w, _) = city.card_at(c, city.Moment { look: if look == 1 { "sketch" } else { "full" } }, city.Stage.new(1))
+        if px.len() * 4 == out.len() {
+            for i in 0..px.len() {
+                let q = px[i]
+                out[i * 4] = (city.to_screen(q.x) * 255.0 + 0.5).to_u8()
+                out[i * 4 + 1] = (city.to_screen(q.y) * 255.0 + 0.5).to_u8()
+                out[i * 4 + 2] = (city.to_screen(q.z) * 255.0 + 0.5).to_u8()
+                out[i * 4 + 3] = 255
+            }
+            done = true
+        }
+        let _ = w
+    }
+    if done { 1 } else { 0 }
+}

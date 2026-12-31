@@ -1,0 +1,127 @@
+name: Gothic World Card
+description: Draws a card for your README in the ink and watercolor of Gothic World, and commits it to a branch of your repository.
+author: Gothic World Cards
+branding:
+  icon: image
+  color: red
+
+inputs:
+  config:
+    description: A file of `key = value` lines with the card's settings. Inputs below override it.
+    default: .github/gothic-card.conf
+  out:
+    description: Name of the picture, when the config draws one card.
+    default: gothic-card.png
+  dir:
+    description: Folder in the workspace for the cards, when the config draws several under `[name.png]` lines.
+    default: gothic-cards
+  kind:
+    description: banner, stats, medallion, header, divider, badge, pin, langs, activity, quote, or list.
+    default: ''
+  title:
+    description: The title. Defaults to the repository's name.
+    default: ''
+  text:
+    description: Words under the title. A `|` starts a new line. Defaults to the repository's description.
+    default: ''
+  note:
+    description: A red line at the foot. Defaults to owner/repo.
+    default: ''
+  scene:
+    description: cathedral, garden, library, court, harbor, market, glasshouse, opera, observatory, rose, window, or none.
+    default: ''
+  side:
+    description: left or right.
+    default: ''
+  scene2:
+    description: The picture at the right of a header.
+    default: ''
+  days:
+    description: For an activity card, contributions per day, oldest first. `auto` reads your last year from GitHub.
+    default: ''
+  glass:
+    description: ruby, cobalt, emerald, amber or violet, for activity windows and badges.
+    default: ''
+  columns:
+    description: Columns of a list card; 0 chooses by itself.
+    default: ''
+  stats:
+    description: Figures for a stats card, as `Label=value;Label=value`. Use `auto` for stars, forks, issues and language.
+    default: ''
+  width:
+    default: ''
+  height:
+    default: ''
+  seed:
+    description: Any number; changes the small wobbles of the pen.
+    default: ''
+  frame:
+    description: rule or none.
+    default: ''
+  spokes:
+    default: ''
+  lights:
+    default: ''
+  beat:
+    description: Which moment of the room's day its people are at.
+    default: ''
+  branch:
+    description: The branch the picture is committed to. Leave empty to only draw it into the workspace.
+    default: gothic-cards
+  github_token:
+    default: ${{ github.token }}
+
+outputs:
+  path:
+    description: Where the card, or the folder of cards, was drawn in the workspace.
+    value: ${{ steps.draw.outputs.path }}
+
+runs:
+  using: composite
+  steps:
+    - name: Keep Blood and the built card program between runs
+      uses: actions/cache@v4
+      with:
+        path: |
+          ~/.blood
+          ~/.cache/blood
+          ${{ github.action_path }}/.tools
+        key: gothic-card-${{ runner.os }}-${{ runner.arch }}-blood-0.0.26-${{ hashFiles(format('{0}/src/**', github.action_path), format('{0}/package.*', github.action_path)) }}
+
+    - name: Draw the card
+      id: draw
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      env:
+        GH_TOKEN: ${{ inputs.github_token }}
+        CARD_CONFIG: ${{ github.workspace }}/${{ inputs.config }}
+        CARD_OUT: ${{ github.workspace }}/${{ inputs.out }}
+        CARD_DIR: ${{ github.workspace }}/${{ inputs.dir }}
+        CARD_STAGE: ${{ runner.temp }}/gothic-cards
+        CARD_SCENE2: ${{ inputs.scene2 }}
+        CARD_DAYS: ${{ inputs.days }}
+        CARD_GLASS: ${{ inputs.glass }}
+        CARD_COLUMNS: ${{ inputs.columns }}
+        CARD_KIND: ${{ inputs.kind }}
+        CARD_TITLE: ${{ inputs.title }}
+        CARD_TEXT: ${{ inputs.text }}
+        CARD_NOTE: ${{ inputs.note }}
+        CARD_SCENE: ${{ inputs.scene }}
+        CARD_SIDE: ${{ inputs.side }}
+        CARD_STATS: ${{ inputs.stats }}
+        CARD_WIDTH: ${{ inputs.width }}
+        CARD_HEIGHT: ${{ inputs.height }}
+        CARD_SEED: ${{ inputs.seed }}
+        CARD_FRAME: ${{ inputs.frame }}
+        CARD_SPOKES: ${{ inputs.spokes }}
+        CARD_LIGHTS: ${{ inputs.lights }}
+        CARD_BEAT: ${{ inputs.beat }}
+      run: ./action/run.sh
+
+    - name: Commit the card to its branch
+      if: inputs.branch != ''
+      shell: bash
+      env:
+        CARD_STAGE: ${{ runner.temp }}/gothic-cards
+        CARD_BRANCH: ${{ inputs.branch }}
+      run: ${{ github.action_path }}/action/publish.sh

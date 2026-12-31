@@ -1,0 +1,112 @@
+/// Draws cards and writes them to PNG files.
+///
+///     card OUT.png [key=value ...]                     one card
+///     card OUT.png --from cards.conf [key=value ...]   settings from a file
+///     card OUT.png --data facts.conf ...               facts to fill `{name}` slots in settings
+///
+/// A settings file may hold several cards, each under a line `[file-name.png]`. Then OUT is the folder they go in,
+/// and lines above the first such line are shared by every card.
+/// Settings: kind, title, text, note, scene, scene2, side, stats (or items, langs), days, glass, columns,
+/// width, height, beat, frame, spokes, lights, seed. See CardSpec in card.blood and kinds.blood.
+namespace city.card
+
+fn say(s: str) needs { std.sys.Stdio } fails { std.sys.IoError } { std.sys.Stdio.write_out(std.bytes.of_str(s))? }
+
+/// One card from its lines of settings, the facts to fill them with, and settings given on the command line.
+fn spec(shared: [str], own: [str], data: Map<str, str>, args: [str]) -> city.CardSpec {
+    let c = city.CardSpec {}
+    for l in shared { set_line(mut c, l, data) }
+    for l in own { set_line(mut c, l, data) }
+    for a in args { set_line(mut c, a, data) }
+    city.fill_defaults(mut c, data)
+    c
+}
+
+fn set_line(mut c: city.CardSpec, line: str, data: Map<str, str>) {
+    let l = line.trim()
+    if l.is_empty() || l.starts_with("#") { return }
+    let at = l.find("=") catch { NotFound => { return } }
+    let key = l[0..at].trim()
+    let value = city.expand(key, l[at + 1..l.len()].trim(), data)
+    c.set(key, city.fill(value, data))
+}
+
+fn draw(c: city.CardSpec, out: str) needs { std.sys.Fs, std.sys.Stdio, std.tasks.Tasks } fails { std.sys.IoError, image.Error } {
+    let t0 = std.perf.now_ns()
+    if city.motion_of(c) != "none" {
+        let bytes = city.card_moving(c)?
+        let kb = bytes.len() / 1024
+        std.sys.Fs.write(out, bytes)?
+        say("$out: moving, ${c.frames} drawings, $kb KB, ${(std.perf.now_ns() - t0) / 1000000} ms\n")?
+        return
+    }
+    let (px, w) = city.card(c)
+    std.sys.Fs.write(out, image.png_encode(city.picture(px, w))?)?
+    say("$out: $w x ${px.len() / w}, ${(std.perf.now_ns() - t0) / 1000000} ms\n")?
+}
+
+pub fn main() -> u8 fails { std.sys.IoError, image.Error, std.Malformed } {
+    provide { std.sys.Host, std.tasks.PoolTasks } {
+        let args = std.os.args()
+        if args.len() < 1 {
+            say("card OUT.png [--from FILE] [--data FILE] [key=value ...]\n")?
+            return 2
+        }
+        // card --layer SCENE OUT.png SIDE: a room alone, for the builder page.
+        if args[0] == "--layer" && args.len() >= 3 {
+            let c = city.CardSpec { scene: args[1].clone() }
+            let side = std.num.parse_f32(if args.len() > 3 { args[3].clone() } else { "640" }) ?? 640.0
+            let (px, w) = city.scene_layer(c, side)
+            let pic = city.picture(px, w)
+            std.sys.Fs.write(args[2], if args[2].ends_with(".jpg") { image.jpeg_encode(pic, 90)? } else { image.png_encode(pic)? })?
+            say("${args[2]}: $w x ${px.len() / w}\n")?
+            return 0
+        }
+        let out = args[0]
+        let file = ""
+        let data: Map<str, str> = Map.new()
+        let given: Vec<str> = []
+        let i: u64 = 1
+        while i < args.len() {
+            let a = args[i]
+            if a == "--from" && i + 1 < args.len() {
+                file = std.sys.Fs.read_text(args[i + 1])?
+                i += 2
+                continue
+            }
+            if a == "--data" && i + 1 < args.len() {
+                for line in std.sys.Fs.read_text(args[i + 1])?.lines() {
+                    let l = line.trim()
+                    let at = l.find("=") catch { NotFound => { continue } }
+                    data.insert(l[0..at].trim(), l[at + 1..l.len()].trim())
+                }
+                i += 2
+                continue
+            }
+            given.push(a.clone())
+            i += 1
+        }
+        // Split the file into the lines every card shares, and the lines of each named card.
+        let shared: Vec<str> = []
+        let names: Vec<str> = []
+        let own: Vec<Vec<str>> = []
+        for line in file.lines() {
+            let l = line.trim()
+            if l.starts_with("[") && l.ends_with("]") && l.len() > 2 {
+                names.push(l[1..l.len() - 1].trim())
+                own.push([])
+                continue
+            }
+            if names.len() == 0 { shared.push(l) } else { own[own.len() - 1].push(l) }
+        }
+        if names.len() == 0 {
+            draw(spec(shared, [], data, given), out)?
+            return 0
+        }
+        std.sys.Fs.make_dir_all(out)?
+        for k in 0..names.len() {
+            draw(spec(shared, own[k], data, given), std.path.join(out, names[k]))?
+        }
+        0
+    }
+}

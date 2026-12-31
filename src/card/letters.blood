@@ -1,0 +1,383 @@
+/// Lettering for the cards: a broken gothic hand, written with a broad nib held at a slant,
+/// so a line is thick or thin by the way the pen moves, as in a manuscript.
+/// Every letter is a few pen moves on a small grid: x to the right, y up from the line it sits on.
+/// Small letters stand 6 high, capitals and tall letters 9.5, tails hang 3 below.
+namespace city
+
+/// The pen moves of one letter, and how far the next letter starts along. Moves are split by `;`,
+/// points by spaces. A move with one point is a dot.
+pub fn glyph(ch: str) -> (str, f32) {
+    match ch {
+        "a" => ("1,5 2,6 4,6 5,5 5,0.5 6,0; 5,3.5 2,3.5 1,2.5 1,1 2,0 4,0 5,1", 7.0)
+        "b" => ("1,9.5 1,0.5 2,0 4,0 5,1 5,5 4,6 2,6 1,5", 6.5)
+        "c" => ("5,5 4,6 2,6 1,5 1,1 2,0 4,0 5,1", 6.0)
+        "d" => ("5,9.5 5,0.5 6,0; 5,5 4,6 2,6 1,5 1,1 2,0 4,0 5,1", 7.0)
+        "e" => ("1,3.5 5,3.5 5,5 4,6 2,6 1,5 1,1 2,0 4,0 5,1", 6.0)
+        "f" => ("2,0 2,8.5 3,9.5 4.5,9.5 5.2,9; 0.5,6 4,6", 5.0)
+        "g" => ("5,5 4,6 2,6 1,5 1,2 2,1 4,1 5,2; 5,6 5,-2 4,-3 2,-3 1,-2", 6.5)
+        "h" => ("1,9.5 1,0; 1,5 2,6 4,6 5,5 5,0", 6.5)
+        "i" => ("1,6 1,0.5 2,0; 1.2,8", 3.0)
+        "ı" => ("1,6 1,0.5 2,0", 3.0)
+        "j" => ("2,6 2,-2 1,-3 0,-3; 2.2,8", 3.5)
+        "k" => ("1,9.5 1,0; 5,6 1,2.5; 2.5,3.2 5,0", 6.0)
+        "l" => ("1,9.5 1,0.5 2,0", 3.0)
+        "m" => ("1,6 1,0; 1,5 2,6 3,6 4,5 4,0; 4,5 5,6 6,6 7,5 7,0", 8.5)
+        "n" => ("1,6 1,0; 1,5 2,6 4,6 5,5 5,0", 6.5)
+        "o" => ("2,6 4,6 5,5 5,1 4,0 2,0 1,1 1,5 2,6", 6.5)
+        "p" => ("1,6 1,-3; 1,5 2,6 4,6 5,5 5,1 4,0 2,0 1,1", 6.5)
+        "q" => ("5,6 5,-3; 5,5 4,6 2,6 1,5 1,1 2,0 4,0 5,1", 6.5)
+        "r" => ("1,6 1,0; 1,5 2,6 4,6 4.6,5.4", 5.0)
+        "s" => ("5,5.4 4,6 2,6 1,5 1,4 5,2 5,1 4,0 2,0 1,0.6", 6.0)
+        "t" => ("2,8 2,0.5 3,0 4.5,0.6; 0.5,6 4,6", 5.0)
+        "u" => ("1,6 1,1 2,0 4,0 5,1; 5,6 5,0.5 6,0", 7.0)
+        "v" => ("1,6 3,0 5,6", 6.0)
+        "w" => ("1,6 2.5,0 4,5 5.5,0 7,6", 8.0)
+        "x" => ("1,6 5,0; 5,6 1,0", 6.0)
+        "y" => ("1,6 3,0; 5,6 2,-2.5 1,-3", 6.0)
+        "z" => ("1,6 5,6 1,0 5,0", 6.0)
+        "A" => ("0.5,0 4,9.5 7.5,0; 2,3.5 6,3.5", 8.0)
+        "B" => ("1,0 1,9.5 5,9.5 6,8.5 6,6 5,5 1,5; 5,5 6.5,4 6.5,1 5.5,0 1,0", 7.5)
+        "C" => ("6.5,8 5.5,9.5 3,9.5 1,7.5 1,2 3,0 5.5,0 6.5,1.5", 7.5)
+        "D" => ("1,0 1,9.5 4,9.5 6.5,7.5 6.5,2 4,0 1,0", 7.5)
+        "E" => ("6,9.5 1,9.5 1,0 6,0; 1,5 4.5,5", 7.0)
+        "F" => ("6,9.5 1,9.5 1,0; 1,5 4.5,5", 6.5)
+        "G" => ("6.5,8 5.5,9.5 3,9.5 1,7.5 1,2 3,0 5.5,0 6.5,1 6.5,4.5 4,4.5", 7.5)
+        "H" => ("1,0 1,9.5; 6.5,0 6.5,9.5; 1,5 6.5,5", 7.5)
+        "I" => ("2,0 2,9.5; 0.8,9.5 3.2,9.5; 0.8,0 3.2,0", 4.0)
+        "J" => ("4.5,9.5 4.5,1.5 3,0 1.5,0 0.5,1.5", 5.5)
+        "K" => ("1,0 1,9.5; 6.5,9.5 1,4; 3,5.8 6.5,0", 7.0)
+        "L" => ("1,9.5 1,0 6,0", 6.5)
+        "M" => ("1,0 1,9.5 4.5,3 8,9.5 8,0", 9.0)
+        "N" => ("1,0 1,9.5 6.5,0 6.5,9.5", 7.5)
+        "O" => ("3,9.5 5,9.5 7,7.5 7,2 5,0 3,0 1,2 1,7.5 3,9.5", 8.0)
+        "P" => ("1,0 1,9.5 5,9.5 6.5,8 6.5,6 5,4.5 1,4.5", 7.0)
+        "Q" => ("3,9.5 5,9.5 7,7.5 7,2 5,0 3,0 1,2 1,7.5 3,9.5; 4.5,2 7.5,-1", 8.0)
+        "R" => ("1,0 1,9.5 5,9.5 6.5,8 6.5,6 5,4.5 1,4.5; 3.5,4.5 6.5,0", 7.5)
+        "S" => ("6,8.5 5,9.5 2.5,9.5 1,8 1,6.5 6,3 6,1.5 4.5,0 2,0 1,1", 7.0)
+        "T" => ("0.5,9.5 7,9.5; 3.75,9.5 3.75,0", 7.5)
+        "U" => ("1,9.5 1,2 3,0 5,0 6.5,2 6.5,9.5", 7.5)
+        "V" => ("0.5,9.5 4,0 7.5,9.5", 8.0)
+        "W" => ("0.5,9.5 2.8,0 5,7 7.2,0 9.5,9.5", 10.0)
+        "X" => ("1,9.5 6.5,0; 6.5,9.5 1,0", 7.5)
+        "Y" => ("0.5,9.5 4,5 7.5,9.5; 4,5 4,0", 8.0)
+        "Z" => ("1,9.5 6.5,9.5 1,0 6.5,0", 7.5)
+        "0" => ("2.5,9 4,9 5.5,7.5 5.5,1.5 4,0 2.5,0 1,1.5 1,7.5 2.5,9", 6.5)
+        "1" => ("1.5,7.5 3.5,9 3.5,0; 1.5,0 5.5,0", 6.5)
+        "2" => ("1,7.5 2.5,9 4.5,9 5.5,8 5.5,6 1,0 5.5,0", 6.5)
+        "3" => ("1,8 2,9 4.5,9 5.5,8 5.5,6 4.5,5 2.5,5; 4.5,5 5.8,4 5.8,1 4.8,0 2,0 1,1", 6.5)
+        "4" => ("4.5,0 4.5,9 0.8,3 6,3", 6.5)
+        "5" => ("5.5,9 1.5,9 1,5 4.5,5 5.5,4 5.5,1 4.5,0 2,0 1,1", 6.5)
+        "6" => ("5,9 3,9 1,7 1,1 2,0 4.5,0 5.5,1 5.5,4 4.5,5 2,5 1,4", 6.5)
+        "7" => ("1,9 5.5,9 2.5,0", 6.5)
+        "8" => ("3.2,5 1.5,6 1.5,8 2.5,9 4,9 5,8 5,6 3.2,5 1,3.5 1,1 2,0 4.5,0 5.5,1 5.5,3.5 3.2,5", 6.5)
+        "9" => ("5.5,5 4.5,4 2,4 1,5 1,8 2,9 4.5,9 5.5,8 5.5,2 3.5,0 1.5,0", 6.5)
+        " " => ("", 3.5)
+        "." => ("1.2,0.4", 2.5)
+        "," => ("1.4,0.6 0.8,-1.6", 2.5)
+        ":" => ("1.2,0.4; 1.2,4.6", 2.5)
+        ";" => ("1.4,0.6 0.8,-1.6; 1.2,4.6", 2.5)
+        "-" => ("1,3.6 4,3.6", 5.0)
+        "_" => ("0,-1 6,-1", 6.0)
+        "!" => ("1.5,9.5 1.5,2.5; 1.5,0.4", 3.0)
+        "?" => ("1,8 2,9.5 4.5,9.5 5.5,8.5 5.5,6.5 3,4.5 3,2.5; 3,0.4", 6.5)
+        "'" => ("1.5,9.5 1.2,7.4", 2.5)
+        "\"" => ("1.2,9.5 1,7.4; 2.8,9.5 2.6,7.4", 4.0)
+        "/" => ("0.5,-0.5 4.5,9.5", 5.0)
+        "|" => ("1.5,-2 1.5,10", 3.0)
+        "&" => ("6.5,0 1.5,6 1.5,8 2.5,9.5 4,9.5 5,8.5 5,7 1,3.5 1,1 2,0 4,0 6.5,3", 7.5)
+        "+" => ("1,4 6,4; 3.5,1.5 3.5,6.5", 7.0)
+        "=" => ("1,2.8 6,2.8; 1,5.2 6,5.2", 7.0)
+        "*" => ("2.5,9.5 2.5,5.5; 0.8,8.5 4.2,6.5; 0.8,6.5 4.2,8.5", 5.0)
+        "#" => ("2,0 3,9; 5,0 6,9; 1,3 7,3; 1.5,6 7.5,6", 8.0)
+        "(" => ("3,10 1.5,8 1,4 1.5,0 3,-2", 4.0)
+        ")" => ("1,10 2.5,8 3,4 2.5,0 1,-2", 4.0)
+        "[" => ("3,10 1,10 1,-2 3,-2", 4.0)
+        "]" => ("1,10 3,10 3,-2 1,-2", 4.0)
+        "<" => ("6,7 1,4 6,1", 7.0)
+        ">" => ("1,7 6,4 1,1", 7.0)
+        "@" => ("6,3 6,6 5,7 3,7 2,6 2,3 3,2 5,2 6,3 7,2 8,3 8,7 6.5,9 2.5,9 0.8,7 0.8,2 2.5,0 6.5,0", 9.0)
+        "%" => ("1,0 6,9; 1.5,8.5 2.5,9.5 3.2,8.5 2.5,7.5 1.5,8.5; 4.3,1.2 5.3,2.2 6,1.2 5.3,0.2 4.3,1.2", 7.0)
+        "$" => ("5.5,7.5 4.5,8.5 2,8.5 1,7.5 1,6 5.5,3 5.5,1.5 4.5,0.5 2,0.5 1,1.5; 3.2,10 3.2,-1", 6.5)
+        "~" => ("1,3.5 2,4.5 3.5,3.5 5,4.5 6,3.5", 7.0)
+        // Anything else is a little diamond, so a missing letter is easy to spot.
+        _ => ("1,3 2.5,5 4,3 2.5,1 1,3", 5.0)
+    }
+}
+
+/// A letter with a mark over or under it is written as its plain letter and the mark.
+/// Returns the plain letter and the mark: acute, grave, hat, dots, tilde, ring, tail, or nothing.
+pub fn plain_letter(ch: str) -> (str, str) {
+    match ch {
+        "á" => ("a", "acute")
+        "à" => ("a", "grave")
+        "â" => ("a", "hat")
+        "ä" => ("a", "dots")
+        "ã" => ("a", "tilde")
+        "å" => ("a", "ring")
+        "é" => ("e", "acute")
+        "è" => ("e", "grave")
+        "ê" => ("e", "hat")
+        "ë" => ("e", "dots")
+        "í" => ("ı", "acute")
+        "ì" => ("ı", "grave")
+        "î" => ("ı", "hat")
+        "ï" => ("ı", "dots")
+        "ó" => ("o", "acute")
+        "ò" => ("o", "grave")
+        "ô" => ("o", "hat")
+        "ö" => ("o", "dots")
+        "õ" => ("o", "tilde")
+        "ú" => ("u", "acute")
+        "ù" => ("u", "grave")
+        "û" => ("u", "hat")
+        "ü" => ("u", "dots")
+        "ñ" => ("n", "tilde")
+        "ç" => ("c", "tail")
+        "ý" => ("y", "acute")
+        "ÿ" => ("y", "dots")
+        "Á" => ("A", "acute")
+        "À" => ("A", "grave")
+        "Â" => ("A", "hat")
+        "Ä" => ("A", "dots")
+        "Ã" => ("A", "tilde")
+        "Å" => ("A", "ring")
+        "É" => ("E", "acute")
+        "È" => ("E", "grave")
+        "Ê" => ("E", "hat")
+        "Ë" => ("E", "dots")
+        "Í" => ("I", "acute")
+        "Ì" => ("I", "grave")
+        "Î" => ("I", "hat")
+        "Ï" => ("I", "dots")
+        "Ó" => ("O", "acute")
+        "Ò" => ("O", "grave")
+        "Ô" => ("O", "hat")
+        "Ö" => ("O", "dots")
+        "Õ" => ("O", "tilde")
+        "Ú" => ("U", "acute")
+        "Ù" => ("U", "grave")
+        "Û" => ("U", "hat")
+        "Ü" => ("U", "dots")
+        "Ñ" => ("N", "tilde")
+        "Ç" => ("C", "tail")
+        "Ý" => ("Y", "acute")
+        "—" => ("-", "")
+        "–" => ("-", "")
+        "’" => ("'", "")
+        "‘" => ("'", "")
+        "“" => ("\"", "")
+        "”" => ("\"", "")
+        "…" => ("...", "")
+        "★" => ("*", "")
+        "·" => (".", "")
+        "•" => (".", "")
+        _ => (ch.clone(), "")
+    }
+}
+
+/// The pen moves of a mark, over a letter `adv` wide whose top is at `top`.
+fn mark_moves(mark: str, adv: f32, top: f32) -> str {
+    let m = adv * 0.5
+    let t = top + 1.4
+    match mark {
+        "acute" => "${m - 0.6},$t ${m + 0.9},${t + 1.6}"
+        "grave" => "${m + 0.6},$t ${m - 0.9},${t + 1.6}"
+        "hat" => "${m - 1.4},$t $m,${t + 1.4} ${m + 1.4},$t"
+        "dots" => "${m - 1.2},${t + 0.4}; ${m + 1.2},${t + 0.4}"
+        "tilde" => "${m - 1.8},$t ${m - 0.8},${t + 1.0} ${m + 0.6},$t ${m + 1.6},${t + 1.0}"
+        "ring" => "$m,$t ${m + 0.8},${t + 0.8} $m,${t + 1.6} ${m - 0.8},${t + 0.8} $m,$t"
+        "tail" => "$m,0 ${m + 0.6},-1 ${m - 0.6},-2"
+        _ => ""
+    }
+}
+
+/// A broad pen: how wide its nib is in dots, and at what slant it is held.
+@derive(Copy)
+pub struct Nib {
+    pub wide: f32
+    /// The slant of the nib's edge, up from the line, in radians.
+    pub slant: f32 = 0.70
+    /// The thinnest line it leaves, a hair, in dots.
+    pub hair: f32 = 1.2
+    pub ink: u32 = 0
+    pub strong: f32 = 1.0
+}
+
+/// One place the nib was dragged across: a four-sided patch of ink.
+@derive(Copy)
+pub struct Quad { pub a: V2, pub b: V2, pub c: V2, pub d: V2, pub hair: f32, pub ink: u32, pub strong: f32 }
+
+/// A watercolor glaze over a box, laid before the ink.
+@derive(Copy)
+pub struct Glaze { pub x0: f32, pub y0: f32, pub x1: f32, pub y1: f32, pub color: V3, pub strength: f32, pub seed: u32 }
+
+/// Ink laid by a broad pen, kept as the patches it covered until it is put on paper, with any glazes under it.
+/// `illum` makes a title's first letter an illuminated one.
+pub struct Script { pub quads: Vec<Quad>, pub glazes: Vec<Glaze> = [], pub illum: bool = false }
+pub fn Script.new() -> Script { Script { quads: [] } }
+
+/// Drags the nib along `pts`. A move with one point is a dot: a short push across the nib.
+pub fn Script.pen(mut out: Script, pts: [V2], nib: Nib, seed: u32) {
+    let e = v2(cos(nib.slant), -sin(nib.slant)).mul(nib.wide * 0.5)
+    if pts.len() == 1 {
+        let p = pts[0]
+        let d = v2(sin(nib.slant), cos(nib.slant)).mul(nib.wide * 0.38)
+        out.quads.push(Quad { a: p.sub(d).sub(e), b: p.sub(d).add(e), c: p.add(d).add(e), d: p.add(d).sub(e), hair: nib.hair, ink: nib.ink, strong: nib.strong })
+        return
+    }
+    for i in 0..pts.len() - 1 {
+        let a = pts[i]
+        let b = pts[i + 1]
+        // The hand wavers: the nib is a little wider or narrower from one part of a stroke to the next.
+        let k = 1.0 + noise2(a.x * 0.05, a.y * 0.05, seed) * 0.07
+        let ea = e.mul(k)
+        out.quads.push(Quad { a: a.sub(ea), b: a.add(ea), c: b.add(ea), d: b.sub(ea), hair: nib.hair, ink: nib.ink, strong: nib.strong })
+    }
+}
+
+/// How far `p` lies outside a convex patch: below 0 inside.
+fn Quad.outside(q: Quad, p: V2) -> f32 {
+    let pts = [q.a, q.b, q.c, q.d]
+    // Which way round the corners go decides which side is out.
+    let area = (q.b.x - q.a.x) * (q.c.y - q.a.y) - (q.b.y - q.a.y) * (q.c.x - q.a.x) + (q.c.x - q.a.x) * (q.d.y - q.a.y) - (q.c.y - q.a.y) * (q.d.x - q.a.x)
+    let turn: f32 = if area >= 0.0 { 1.0 } else { -1.0 }
+    let most: f32 = -1.0e9
+    let near: f32 = 1.0e9
+    for i in 0..4 {
+        let s = pts[i]
+        let t = pts[(i + 1) % 4]
+        let e = t.sub(s)
+        let l = e.len()
+        if l < 0.0001 { continue }
+        // Outward normal of this side.
+        let n = v2(e.y, -e.x).mul(turn / l)
+        most = max(most, p.sub(s).dot(n))
+        // True distance to the side, so thin patches keep no long points at their sharp corners.
+        let u = sat(p.sub(s).dot(e) / (l * l))
+        near = min(near, p.sub(s.add(e.mul(u))).len())
+    }
+    if most <= 0.0 { most } else { near }
+}
+
+/// Puts the ink on paper `w` dots wide. Where strokes cross, the ink does not double up;
+/// where the paper's grain stands high, the pen skips a little.
+pub fn Script.over(sc: Script, mut px: Vec<V3>, w: u64, grain: f32) needs { std.tasks.Tasks } {
+    for g in sc.glazes { glaze_box(mut px, w, g.x0, g.y0, g.x1, g.y1, g.color, g.strength, g.seed) }
+    let h = px.len() / w
+    let band: u64 = 64
+    let bands = (h + band - 1) / band
+    let piles: Vec<Vec<u32>> = []
+    for i in 0..bands { piles.push([]) }
+    for i in 0..sc.quads.len() {
+        let q = sc.quads[i]
+        let lo = min(min(q.a.y, q.b.y), min(q.c.y, q.d.y)) - q.hair - 2.0
+        let hi = max(max(q.a.y, q.b.y), max(q.c.y, q.d.y)) + q.hair + 2.0
+        let a = max(lo, 0.0).to_u64() / band
+        let b = max(hi, 0.0).to_u64() / band
+        for p in a..umin(b + 1, bands) { piles[p].push(i.to_u32()) }
+    }
+    std.tasks.par_for_chunks_mut(mut px, w * band, { b, mut rows =>
+        let rh = rows.len() / w
+        let y0 = b * band
+        // Cover by each ink, kept apart so that red over black still shows as red.
+        let inks: Vec<u32> = [0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+        for ink in inks {
+            let cover = Vec.filled<f32>(rows.len(), 0.0)
+            let any = false
+            for i in piles[b] {
+                let q = sc.quads[i.to_u64()]
+                if q.ink != ink { continue }
+                any = true
+                let lx = max(min(min(q.a.x, q.b.x), min(q.c.x, q.d.x)) - q.hair - 2.0, 0.0).to_u64()
+                let hx = umin(max(max(max(q.a.x, q.b.x), max(q.c.x, q.d.x)) + q.hair + 2.0, 0.0).to_u64(), w)
+                let ly = max(min(min(q.a.y, q.b.y), min(q.c.y, q.d.y)) - q.hair - 2.0, f(y0)).to_u64()
+                let hy = umin(max(max(max(q.a.y, q.b.y), max(q.c.y, q.d.y)) + q.hair + 2.0, 0.0).to_u64(), y0 + rh)
+                if hx <= lx || hy <= ly { continue }
+                for y in ly..hy {
+                    for x in lx..hx {
+                        let p = v2(f(x) + 0.5, f(y) + 0.5)
+                        let c = sat(0.5 - (q.outside(p) - q.hair * 0.5)) * q.strong
+                        let j = (y - y0) * w + x
+                        if c > cover[j] { cover[j] = c }
+                    }
+                }
+            }
+            if !any { continue }
+            let color = ink_color(ink)
+            for j in 0..rows.len() {
+                let c = cover[j]
+                if c <= 0.0 { continue }
+                let x = f(j % w) + 0.5
+                let y = f(y0 + j / w) + 0.5
+                let skip = 1.0 - max(tooth(x, y), 0.0) * grain
+                rows[j] = rows[j].lerp(color, c * skip)
+            }
+        }
+    })
+}
+
+/// How long a line of text is, in grid units.
+pub fn measure(text: str) -> f32 {
+    let w: f32 = 0.0
+    let i: u64 = 0
+    while i < text.len() {
+        let j = next_letter(text, i)
+        let (base, _) = plain_letter(text[i..j].clone())
+        let reps: f32 = if base == "..." { 3.0 } else { 1.0 }
+        let (_, adv) = glyph(if base == "..." { "." } else { base.clone() })
+        w += adv * NARROW * reps
+        i = j
+    }
+    w
+}
+
+/// Where the letter after the one starting at byte `i` starts. Letters outside plain English take several bytes.
+pub fn next_letter(text: str, i: u64) -> u64 {
+    let j = i + 1
+    while j < text.len() && !text.is_char_boundary(j) { j += 1 }
+    j
+}
+
+/// Gothic letters are narrow: the grid is squeezed side to side by this much.
+pub const NARROW: f32 = 0.84
+
+/// Writes a line of text with its first letter's foot at (`x`, `y`), letters `size` dots per grid unit.
+/// Returns where the line ends.
+pub fn Script.write(mut out: Script, text: str, x: f32, y: f32, size: f32, nib: Nib, seed: u32) -> f32 {
+    let at = x
+    let i: u64 = 0
+    while i < text.len() {
+        let j = next_letter(text, i)
+        let (base, mark) = plain_letter(text[i..j].clone())
+        // A mark folds into its letter; three dots for an ellipsis are three letters.
+        let (moves0, adv) = glyph(if base == "..." { "." } else { base.clone() })
+        let top: f32 = if base == "ı" || base == "a" || base == "e" || base == "o" || base == "u" || base == "n" || base == "c" || base == "y" { 6.0 } else { 9.5 }
+        let extra = mark_moves(mark, adv - 1.0, top)
+        let moves = if extra.is_empty() { moves0 } else if moves0.is_empty() { extra } else { "$moves0; $extra" }
+        let s = hash2(seed, i.to_u32())
+        let lift = sway(hash2(s, 1)) * 0.10
+        let lean = sway(hash2(s, 2)) * 0.02
+        let reps: u64 = if base == "..." { 3 } else { 1 }
+        for r in 0..reps {
+            if moves.len() > 0 {
+                for m in moves.split(";") {
+                    let pts: Vec<V2> = []
+                    for p in m.trim().split(" ") {
+                        let xy = p.split(",")
+                        if xy.len() < 2 { continue }
+                        let gx = std.num.parse_f32(xy[0]) ?? 0.0
+                        let gy = (std.num.parse_f32(xy[1]) ?? 0.0) + lift
+                        let jx = noise2(gx * 0.7 + f(i) * 3.1, gy * 0.7, seed + 11) * 0.07
+                        let jy = noise2(gx * 0.7 + f(i) * 3.1, gy * 0.7, seed + 12) * 0.07
+                        pts.push(v2(at + (gx * NARROW + jx + gy * lean) * size, y - (gy + jy) * size))
+                    }
+                    if pts.len() > 0 { out.pen(pts, nib, s) }
+                }
+            }
+            if r + 1 < reps { at += adv * NARROW * size }
+        }
+        at += adv * NARROW * size
+        i = j
+    }
+    at
+}

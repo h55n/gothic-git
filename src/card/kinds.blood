@@ -1,0 +1,456 @@
+/// The other kinds of card: a header across the page, a divider, a badge, a pinned repository, the languages
+/// of a project, a year of contributions in stained glass, a quotation and a list.
+/// All of them are drawn with the same pen and paper as the banner, and washed with the same kind of glaze.
+namespace city
+
+/// Watercolors from the city's paint box, as the light they give back over white paper.
+pub fn paint(i: u64) -> V3 {
+    match i % 10 {
+        0 => v3(0.55, 0.10, 0.11)
+        1 => v3(0.16, 0.30, 0.62)
+        2 => v3(0.82, 0.58, 0.16)
+        3 => v3(0.20, 0.48, 0.34)
+        4 => v3(0.42, 0.24, 0.55)
+        5 => v3(0.16, 0.50, 0.52)
+        6 => v3(0.52, 0.32, 0.18)
+        7 => v3(0.80, 0.42, 0.46)
+        8 => v3(0.36, 0.42, 0.20)
+        _ => v3(0.40, 0.38, 0.36)
+    }
+}
+
+/// The color of a language, as near to the one people know it by as the paint box allows.
+pub fn language_paint(name: str, i: u64) -> V3 {
+    match name.trim() {
+        "Rust" => v3(0.62, 0.38, 0.26)
+        "Go" => v3(0.24, 0.58, 0.68)
+        "Python" => v3(0.22, 0.36, 0.58)
+        "JavaScript" => v3(0.86, 0.74, 0.22)
+        "TypeScript" => v3(0.20, 0.40, 0.66)
+        "C" => v3(0.40, 0.40, 0.42)
+        "C++" => v3(0.62, 0.22, 0.40)
+        "Java" => v3(0.62, 0.42, 0.18)
+        "Shell" => v3(0.42, 0.62, 0.30)
+        "HTML" => v3(0.80, 0.34, 0.20)
+        "CSS" => v3(0.40, 0.28, 0.58)
+        "Ruby" => v3(0.62, 0.10, 0.12)
+        "Swift" => v3(0.86, 0.42, 0.26)
+        "Kotlin" => v3(0.54, 0.36, 0.78)
+        "Blood" => v3(0.48, 0.06, 0.08)
+        _ => paint(i)
+    }
+}
+
+/// A glaze of watercolor over a box: it pools darker at its edges, goes on a little unevenly, and settles into the
+/// grain of the paper. `strength` 1 leaves the color as given over plain white.
+pub fn glaze_box(mut px: Vec<V3>, w: u64, x0: f32, y0: f32, x1: f32, y1: f32, color: V3, strength: f32, seed: u32) {
+    let h = px.len() / w
+    let soak = v3(-std.f32.ln(max(color.x, 0.02)), -std.f32.ln(max(color.y, 0.02)), -std.f32.ln(max(color.z, 0.02)))
+    let pad: f32 = 3.0
+    let lx = max(x0 - pad, 0.0).to_u64()
+    let hx = umin(max(x1 + pad, 0.0).to_u64(), w)
+    let ly = max(y0 - pad, 0.0).to_u64()
+    let hy = umin(max(y1 + pad, 0.0).to_u64(), h)
+    let rim = max(min(x1 - x0, y1 - y0) * 0.18, 1.5)
+    for y in ly..hy {
+        for x in lx..hx {
+            let p = v2(f(x) + 0.5, f(y) + 0.5)
+            // The brush's edge wanders.
+            let wob = noise2(p.x * 0.08, p.y * 0.08, seed) * 1.2
+            let inside = min(min(p.x - x0, x1 - p.x), min(p.y - y0, y1 - p.y)) + wob
+            if inside <= -1.0 { continue }
+            let cover = sat(inside + 0.5)
+            let pool = 1.0 + 0.55 * std.f32.exp(-max(inside, 0.0) / rim)
+            let even = 0.86 + 0.14 * cloud2(p.x * 0.02, p.y * 0.02, seed + 7, 3)
+            let k = cover * pool * even * strength * (1.0 - tooth(p.x * 2.0, p.y * 2.0) * 0.3)
+            let c = px[y * w + x]
+            px[y * w + x] = v3(c.x * std.f32.exp(-soak.x * k), c.y * std.f32.exp(-soak.y * k), c.z * std.f32.exp(-soak.z * k))
+        }
+    }
+}
+
+/// Splits `A=1;B=2` into pairs. An item with no `=` has an empty value.
+pub fn pairs(text: str) -> Vec<(str, str)> {
+    let out: Vec<(str, str)> = []
+    for part in text.split(";") {
+        let p = part.trim()
+        if p.is_empty() { continue }
+        let at = p.find("=") catch { NotFound => { out.push((p, "")); continue } }
+        out.push((p[0..at].trim(), p[at + 1..p.len()].trim()))
+    }
+    out
+}
+
+/// A number with commas between thousands, as people write them.
+fn grouped(n: u64) -> str {
+    let s = "$n"
+    let out = ""
+    for i in 0..s.len() {
+        if i > 0 && (s.len() - i) % 3 == 0 { out.push(",") }
+        out.push(s[i..i + 1])
+    }
+    out
+}
+
+/// A body nib for writing `size` dots to the grid unit.
+fn body_nib(size: f32) -> Nib { Nib { wide: size * 1.35, hair: max(size * 0.12, 0.8) } }
+
+/// Writes `text` centered on `cx`.
+fn Script.centered(mut s: Script, text: str, cx: f32, y: f32, size: f32, nib: Nib, seed: u32) {
+    let _ = s.write(text, cx - measure(text) * size * 0.5, y, size, nib, seed)
+}
+
+/// The largest size, in dots per grid unit, at which `text` fits `room` dots, but no more than `most`.
+fn fit_size(text: str, room: f32, most: f32) -> f32 { min(most, room / max(measure(text), 1.0)) }
+
+/// A gold rule with a lozenge at each end.
+fn Script.gold_rule(mut s: Script, x0: f32, x1: f32, y: f32, small: f32, seed: u32) {
+    s.rule(v2(x0 + small * 3.0, y), v2(x1 - small * 3.0, y), Nib { wide: max(small * 0.5, 1.6), ink: 3, hair: 1.1 }, seed)
+    s.lozenge(v2(x0 + small * 1.2, y), small * 0.9, 3)
+    s.lozenge(v2(x1 - small * 1.2, y), small * 0.9, 3)
+}
+
+/// A four-leaved flower drawn by the pen: the mark at the middle of a divider.
+pub fn Script.quatrefoil(mut s: Script, c: V2, r: f32, seed: u32) {
+    for q in 0..4 {
+        let a = f(q) * PI * 0.5
+        let mid = c.add(v2(cos(a), sin(a)).mul(r * 0.55))
+        let pts: Vec<V2> = []
+        for j in 0..13 {
+            let t = a - PI * 0.75 + f(j) / 12.0 * PI * 1.5
+            pts.push(mid.add(v2(cos(t), sin(t)).mul(r * 0.45)))
+        }
+        s.pen(pts, Nib { wide: max(r * 0.16, 1.4), hair: 1.0, ink: 2 }, seed + q.to_u32())
+    }
+    s.lozenge(c, r * 0.22, 3)
+}
+
+/// A five-pointed star drawn by the pen, for counts of stars.
+fn Script.star(mut s: Script, c: V2, r: f32, nib: Nib, seed: u32) {
+    let pts: Vec<V2> = []
+    for i in 0..11 {
+        let a = -PI * 0.5 + f(i) * PI / 5.0
+        let k = if i % 2 == 0 { r } else { r * 0.45 }
+        pts.push(c.add(v2(cos(a), sin(a)).mul(k)))
+    }
+    s.pen(pts, nib, seed)
+}
+
+/// A fork: two branches that meet and run on as one.
+fn Script.fork(mut s: Script, c: V2, r: f32, nib: Nib, seed: u32) {
+    s.pen([c.add(v2(-r * 0.6, -r)), c.add(v2(-r * 0.6, -r * 0.3)), c.add(v2(0.0, r * 0.2)), c.add(v2(0.0, r))], nib, seed)
+    s.pen([c.add(v2(r * 0.6, -r)), c.add(v2(r * 0.6, -r * 0.3)), c.add(v2(0.0, r * 0.2))], nib, seed + 1)
+    s.lozenge(c.add(v2(-r * 0.6, -r)), r * 0.22, nib.ink)
+    s.lozenge(c.add(v2(r * 0.6, -r)), r * 0.22, nib.ink)
+    s.lozenge(c.add(v2(0.0, r)), r * 0.22, nib.ink)
+}
+
+/// A header across the top of a page: the title in the middle, words under it, a picture at either side.
+pub fn draw_header(c: CardSpec, m: Moment, stage: Stage, mut px: Vec<V3>, mut ink: Script, w: u64, fw: f32, fh: f32) -> Box needs { std.tasks.Tasks } {
+    let margin = fh * 0.08
+    let pic = if c.scene == "none" { 0.0 } else { fh - margin * 2.2 }
+    let b = if pic > 0.0 { place_scene(c.scene, c, m, stage, mut px, w, margin * 1.2, (fh - pic) * 0.5, pic, pic) } else { Box {} }
+    let return_box = b
+    let right = if c.scene2.is_empty() { c.scene.clone() } else { c.scene2.clone() }
+    if pic > 0.0 && right != "none" {
+        let r = place_scene(right, c, m, stage, mut px, w, fw - margin * 1.2 - pic, (fh - pic) * 0.5, pic, pic)
+        return_box = Box { x2: r.x, y2: r.y, w2: r.w, h2: r.h, ..b }
+    }
+    let x0 = margin * 1.8 + pic
+    let room = fw - x0 * 2.0
+    let t = fit_size(c.title, room, fh * 0.03)
+    let small = min(t * 0.42, fh * 0.012)
+    let n_lines = umin(wrap(c.text, room / small).len(), 2)
+    let block = t * 13.6 + (if n_lines > 0 { small * 12.5 + f(n_lines - 1) * small * 12.5 } else { 0.0 })
+    let k = min((fh - margin * 2.6) / block, 1.0)
+    let t = t * k
+    let small = small * k
+    let base = (fh - block * k) * 0.5 + t * 9.5
+    let tw = measure(c.title) * t + initial_extra(ink.illum, c.title, t)
+    let _ = ink.title(c.title, (fw - tw) * 0.5, base, t, c.seed)
+    let ry = base + t * 2.6
+    let half = max(tw * 0.5, room * 0.3)
+    ink.gold_rule(fw * 0.5 - half, fw * 0.5 + half, ry, small, c.seed + 5)
+    let body = wrap(c.text, room / small)
+    for i in 0..umin(body.len(), 2) {
+        ink.centered(body[i], fw * 0.5, ry + t * 2.0 + small * 9.5 + f(i) * small * 12.5, small, body_nib(small), c.seed + 20 + i.to_u32())
+    }
+    return_box
+}
+
+/// A thin band to set between sections of a page: ruled lines out to each side of a red flower.
+pub fn draw_divider(c: CardSpec, mut ink: Script, fw: f32, fh: f32) {
+    let y = fh * 0.5
+    let r = fh * 0.3
+    let small = fh * 0.021
+    let gap = r * 1.6
+    let words = !c.title.is_empty()
+    let tw = if words { measure(c.title) * small * 2.0 } else { 0.0 }
+    let mid_half = if words { tw * 0.5 + r * 2.4 } else { gap }
+    if words {
+        ink.centered(c.title, fw * 0.5, y + small * 2.0 * 3.4, small * 2.0, Nib { wide: small * 2.7, hair: 1.0, ink: 2 }, c.seed)
+        ink.quatrefoil(v2(fw * 0.5 - tw * 0.5 - r * 1.3, y), r * 0.8, c.seed + 3)
+        ink.quatrefoil(v2(fw * 0.5 + tw * 0.5 + r * 1.3, y), r * 0.8, c.seed + 4)
+    } else {
+        ink.quatrefoil(v2(fw * 0.5, y), r, c.seed)
+    }
+    let nib = Nib { wide: 2.4, hair: 1.2 }
+    ink.rule(v2(fh * 0.4, y - 2.5), v2(fw * 0.5 - mid_half, y - 2.5), nib, c.seed + 11)
+    ink.rule(v2(fw * 0.5 + mid_half, y - 2.5), v2(fw - fh * 0.4, y - 2.5), nib, c.seed + 12)
+    ink.rule(v2(fh * 0.4, y + 2.5), v2(fw * 0.5 - mid_half, y + 2.5), Nib { wide: 1.6, hair: 1.0, ink: 3 }, c.seed + 13)
+    ink.rule(v2(fw * 0.5 + mid_half, y + 2.5), v2(fw - fh * 0.4, y + 2.5), Nib { wide: 1.6, hair: 1.0, ink: 3 }, c.seed + 14)
+    ink.lozenge(v2(fh * 0.25, y), r * 0.2, 3)
+    ink.lozenge(v2(fw - fh * 0.25, y), r * 0.2, 3)
+}
+
+/// How wide a badge is, as shown, for its label and value.
+pub fn badge_width(c: CardSpec) -> u64 {
+    let size: f32 = 3.0
+    let lw = measure(c.title) * size + 24.0
+    let vw = measure(c.text) * size + 24.0
+    ((lw + vw) * 0.5).to_u64() + 8
+}
+
+/// A small badge: its label written in white on a red glaze, its value in black on the bare sheet.
+pub fn draw_badge(c: CardSpec, mut px: Vec<V3>, mut ink: Script, w: u64, fw: f32, fh: f32) {
+    let size: f32 = 3.0
+    let lw = measure(c.title) * size + 24.0
+    let base = fh * 0.5 + 9.5 * size * 0.42
+    let tint = if c.glass == "ruby" { paint(0) } else { glass_color(c.glass, 4) }
+    glaze_box(mut px, w, 6.0, 6.0, lw + 8.0, fh - 6.0, tint, 0.9, c.seed)
+    let _ = ink.write(c.title, 20.0, base, size, Nib { wide: size * 1.35, hair: 0.9, ink: 1 }, c.seed)
+    let _ = ink.write(c.text, lw + 20.0, base, size, body_nib(size), c.seed + 1)
+    let nib = Nib { wide: 1.8, hair: 1.0, strong: 0.9 }
+    ink.rule(v2(3.0, 5.0), v2(fw - 3.0, 5.0), nib, c.seed + 2)
+    ink.rule(v2(3.0, fh - 5.0), v2(fw - 3.0, fh - 5.0), nib, c.seed + 3)
+    ink.rule(v2(5.0, 3.0), v2(5.0, fh - 3.0), nib, c.seed + 4)
+    ink.rule(v2(fw - 5.0, 3.0), v2(fw - 5.0, fh - 3.0), nib, c.seed + 5)
+    ink.rule(v2(lw + 8.0, 4.0), v2(lw + 8.0, fh - 4.0), nib, c.seed + 6)
+}
+
+/// A repository, as GitHub pins it: its name, what it is for, and a foot with its language, stars and forks.
+pub fn draw_pin(c: CardSpec, mut px: Vec<V3>, mut ink: Script, w: u64, fw: f32, fh: f32) {
+    let margin = fh * 0.12
+    let x0 = margin * 1.1
+    let room = fw - x0 * 2.0
+    let t = fit_size(c.title, room, fh * 0.021)
+    let small = min(t * 0.62, fh * 0.0125)
+    let base = margin + t * 9.5
+    let end = ink.title(c.title, x0, base, t, c.seed)
+    ink.gold_rule(x0, min(max(end, x0 + room * 0.4), x0 + room), base + t * 2.6, small, c.seed + 5)
+    let body = wrap(c.text, room / small)
+    for i in 0..umin(body.len(), 2) {
+        let _ = ink.write(body[i], x0, base + t * 4.6 + small * 9.5 + f(i) * small * 12.0, small, body_nib(small), c.seed + 20 + i.to_u32())
+    }
+    // The foot: a dab of the language's color and its name, then stars and forks.
+    let fy = fh - margin * 0.95
+    let at = x0
+    let nib = body_nib(small)
+    let foot = pairs(c.stats)
+    for i in 0..foot.len() {
+        let (k, v) = foot[i]
+        if k == "Language" {
+            let r = small * 3.0
+            glaze_box(mut px, w, at, fy - small * 3.0 - r, at + r * 2.0, fy - small * 3.0 + r, language_paint(v, 0), 1.0, c.seed + 30)
+            at = ink.write(v, at + r * 2.0 + small * 2.0, fy, small, nib, c.seed + 31) + small * 6.0
+        } else if k == "Stars" {
+            ink.star(v2(at + small * 3.5, fy - small * 3.6), small * 3.6, Nib { wide: small * 0.8, hair: 1.0 }, c.seed + 32)
+            at = ink.write(v, at + small * 8.5, fy, small, nib, c.seed + 33) + small * 6.0
+        } else if k == "Forks" {
+            ink.fork(v2(at + small * 2.5, fy - small * 3.8), small * 3.2, Nib { wide: small * 0.8, hair: 1.0 }, c.seed + 34)
+            at = ink.write(v, at + small * 7.0, fy, small, nib, c.seed + 35) + small * 6.0
+        } else {
+            at = ink.write(k, at, fy, small, Nib { ink: 2, ..nib }, c.seed + 36 + i.to_u32())
+            at = ink.write(v, at + small * 2.0, fy, small, nib, c.seed + 50 + i.to_u32()) + small * 6.0
+        }
+    }
+}
+
+/// The languages of a project: one band of washes in their shares, and their names and shares below it.
+pub fn draw_langs(c: CardSpec, mut px: Vec<V3>, mut ink: Script, w: u64, fw: f32, fh: f32) {
+    let margin = fh * 0.1
+    let x0 = margin * 1.1
+    let room = fw - x0 * 2.0
+    let langs = pairs(c.stats)
+    let total: f32 = 0.0
+    for l in langs { total += max(std.num.parse_f32(l.1) ?? 0.0, 0.0) }
+    let title = if c.title.is_empty() { "Languages" } else { c.title.clone() }
+    let t = fit_size(title, room, fh * 0.021)
+    let small = min(t * 0.6, fh * 0.0125)
+    let base = margin + t * 9.5
+    let end = ink.title(title, x0, base, t, c.seed)
+    ink.gold_rule(x0, min(max(end, x0 + room * 0.4), x0 + room), base + t * 2.6, small, c.seed + 5)
+    // The band: each language a glaze as wide as its share, touching the next as washes do.
+    let by0 = base + t * 4.8
+    let by1 = by0 + small * 5.0
+    let at = x0
+    let shown = umin(langs.len(), 8)
+    for i in 0..shown {
+        let share = if total > 0.0 { max(std.num.parse_f32(langs[i].1) ?? 0.0, 0.0) / total } else { 0.0 }
+        let ww = share * room
+        if ww < 0.5 { continue }
+        glaze_box(mut px, w, at, by0, at + ww, by1, language_paint(langs[i].0, i), 0.95, c.seed + i.to_u32())
+        at += ww
+    }
+    let nib = Nib { wide: 1.6, hair: 1.0, strong: 0.8 }
+    ink.rule(v2(x0 - 2.0, by0 - 1.5), v2(x0 + room + 2.0, by0 - 1.5), nib, c.seed + 60)
+    ink.rule(v2(x0 - 2.0, by1 + 1.5), v2(x0 + room + 2.0, by1 + 1.5), nib, c.seed + 61)
+    // Names in two columns, each beside a dab of its color.
+    let cols: u64 = if shown > 2 { 2 } else { 1 }
+    let per = (shown + cols - 1) / cols
+    let col_w = room / f(cols)
+    let ly = by1 + small * 13.0
+    let lead = min(small * 12.0, (fh - margin * 0.9 - ly) / max(f(per) - 1.0, 1.0))
+    let ls = min(small, lead / 11.0)
+    for i in 0..shown {
+        let cx = x0 + f(i / per) * col_w
+        let yy = ly + f(i % per) * lead
+        let r = ls * 2.6
+        glaze_box(mut px, w, cx, yy - ls * 3.2 - r, cx + r * 2.0, yy - ls * 3.2 + r, language_paint(langs[i].0, i), 1.0, c.seed + 70 + i.to_u32())
+        let after = ink.write(langs[i].0, cx + r * 2.0 + ls * 2.5, yy, ls, body_nib(ls), c.seed + 80 + i.to_u32())
+        let pct = if total > 0.0 { (max(std.num.parse_f32(langs[i].1) ?? 0.0, 0.0) / total * 1000.0 + 0.5).to_u64() } else { 0 }
+        let _ = ink.write("${pct / 10}.${pct % 10}%", after + ls * 3.0, yy, ls, Nib { ink: 2, ..body_nib(ls) }, c.seed + 90 + i.to_u32())
+    }
+}
+
+/// A glass color at one of five strengths: 0 is clear glass, 4 the deepest.
+pub fn glass_color(kind: str, level: u64) -> V3 {
+    let deep = match kind {
+        "cobalt" => v3(0.10, 0.22, 0.60)
+        "emerald" => v3(0.08, 0.42, 0.22)
+        "amber" => v3(0.80, 0.46, 0.06)
+        "violet" => v3(0.34, 0.14, 0.50)
+        _ => v3(0.50, 0.04, 0.07)
+    }
+    if level == 0 { return v3(0.86, 0.88, 0.86) }
+    let k = 0.2 + 0.8 * f(level) / 4.0
+    let clear = v3(0.95, 0.93, 0.85)
+    clear.lerp(deep, k)
+}
+
+/// A year of contributions as a stained glass window: a pane for every day, deeper glass for busier days,
+/// held in a lead grid.
+pub fn draw_activity(c: CardSpec, mut px: Vec<V3>, mut ink: Script, w: u64, fw: f32, fh: f32) {
+    let margin = fh * 0.09
+    let x0 = margin * 1.1
+    let room = fw - x0 * 2.0
+    let days: Vec<u64> = []
+    for d in c.days.split(",") {
+        let s = d.trim()
+        if s.is_empty() { continue }
+        days.push(std.num.parse_u64(s) ?? 0)
+    }
+    let total: u64 = 0
+    let most: u64 = 0
+    for d in days { total += d; most = umax(most, d) }
+    let title = if c.title.is_empty() { "Contributions" } else { c.title.clone() }
+    let t = fit_size(title, room * 0.7, fh * 0.0125)
+    let small = min(t * 0.62, fh * 0.0085)
+    let base = margin + t * 9.5
+    let _ = ink.title(title, x0, base, t, c.seed)
+    // The window: weeks across, days down, the newest week at the right.
+    let weeks = umax((days.len() + 6) / 7, 1)
+    let gy0 = base + t * 3.4
+    let gy1 = fh - margin * 0.9 - small * 14.0
+    let cell = min(room / f(weeks), (gy1 - gy0) / 7.0)
+    let gx0 = x0 + (room - cell * f(weeks)) * 0.5
+    let gtop = gy0
+    for i in 0..days.len() {
+        let wk = i / 7
+        let dy = i % 7
+        let d = days[i]
+        // Busier days take deeper glass; the square root keeps quiet weeks from all looking empty.
+        let level: u64 = if d == 0 || most == 0 { 0 } else { umin(umax((sqrt(f(d) / f(most)) * 4.0 + 0.5).to_u64(), 1), 4) }
+        let px0 = gx0 + f(wk) * cell
+        let py0 = gtop + f(dy) * cell
+        glaze_box(mut px, w, px0 + 1.0, py0 + 1.0, px0 + cell - 1.0, py0 + cell - 1.0, glass_color(c.glass, level), 0.95, c.seed + i.to_u32())
+    }
+    // Below the window: the count in red at the left, and the five strengths of glass at the right.
+    let fy = gtop + cell * 7.0 + small * 13.0
+    let note = if c.text.is_empty() { "${grouped(total)} contributions in the last year" } else { c.text.clone() }
+    let _ = ink.write(note, gx0, fy, small, Nib { ink: 2, ..body_nib(small) }, c.seed + 1)
+    let key_cell = min(cell, small * 7.0)
+    let kx1 = gx0 + cell * f(weeks)
+    let more_w = measure("more") * small
+    let kx0 = kx1 - more_w - small * 2.5 - key_cell * 5.0
+    let _ = ink.write("less", kx0 - measure("less") * small - small * 2.5, fy, small, body_nib(small), c.seed + 2)
+    for l in 0..5 {
+        let x = kx0 + f(l) * key_cell
+        glaze_box(mut px, w, x + 1.0, fy - key_cell, x + key_cell - 1.0, fy - 1.0, glass_color(c.glass, l), 0.95, c.seed + 400 + l.to_u32())
+        ink.rule(v2(x, fy - key_cell), v2(x, fy), Nib { wide: 1.6, hair: 1.0 }, c.seed + 410 + l.to_u32())
+    }
+    ink.rule(v2(kx0 + key_cell * 5.0, fy - key_cell), v2(kx0 + key_cell * 5.0, fy), Nib { wide: 1.6, hair: 1.0 }, c.seed + 420)
+    ink.rule(v2(kx0, fy - key_cell), v2(kx0 + key_cell * 5.0, fy - key_cell), Nib { wide: 1.6, hair: 1.0 }, c.seed + 421)
+    ink.rule(v2(kx0, fy), v2(kx0 + key_cell * 5.0, fy), Nib { wide: 1.6, hair: 1.0 }, c.seed + 422)
+    let _ = ink.write("more", kx0 + key_cell * 5.0 + small * 2.5, fy, small, body_nib(small), c.seed + 3)
+    // Lead between the panes, heavier round the edge.
+    let lead = Nib { wide: max(cell * 0.14, 1.6), hair: 1.2, strong: 0.9 }
+    for r in 0..8 {
+        let y = gtop + f(r) * cell
+        ink.rule(v2(gx0, y), v2(gx0 + cell * f(weeks), y), if r == 0 || r == 7 { Nib { wide: lead.wide * 1.6, ..lead } } else { lead }, c.seed + 100 + r.to_u32())
+    }
+    for k in 0..weeks + 1 {
+        let x = gx0 + f(k) * cell
+        ink.rule(v2(x, gtop), v2(x, gtop + cell * 7.0), if k == 0 || k == weeks { Nib { wide: lead.wide * 1.6, ..lead } } else { lead }, c.seed + 200 + k.to_u32())
+    }
+}
+
+/// A quotation: the words in a broad hand, a red mark before them, and who said it below.
+pub fn draw_quote(c: CardSpec, mut ink: Script, fw: f32, fh: f32) {
+    let margin = fh * 0.12
+    let x0 = margin * 2.4
+    let room = fw - x0 - margin * 1.6
+    let size = fh * 0.012
+    let lines = wrap(c.text, room / size)
+    let n = umax(umin(lines.len(), 4), 1)
+    let lead = size * 12.5
+    let block = size * 9.5 + f(n - 1) * lead + (if c.note.is_empty() { 0.0 } else { lead * 1.1 })
+    let k = min((fh - margin * 2.2) / block, 1.0)
+    let size = size * k
+    let lead = lead * k
+    let lines = wrap(c.text, room / size)
+    let top = (fh - block * k) * 0.5
+    // A great red mark like the opening of a chapter.
+    let qs = size * 2.6
+    let _ = ink.write("\"", margin * 0.9, top + qs * 9.0, qs, Nib { wide: qs * 1.4, hair: 1.4, ink: 2 }, c.seed)
+    for i in 0..umin(lines.len(), 4) {
+        let _ = ink.write(lines[i], x0, top + size * 9.5 + f(i) * lead, size, Nib { wide: size * 1.4, hair: max(size * 0.12, 0.9) }, c.seed + 10 + i.to_u32())
+    }
+    if !c.note.is_empty() {
+        let ns = size * 0.8
+        let who = "- ${c.note}"
+        let ww = measure(who) * ns
+        let _ = ink.write(who, fw - margin * 1.6 - ww, top + size * 9.5 + f(umin(lines.len(), 4)) * lead + lead * 0.15, ns, Nib { wide: ns * 1.35, hair: 0.9, ink: 2 }, c.seed + 30)
+    }
+}
+
+/// A list under a title, in as many columns as fit: tools, skills, links. `Name=detail` writes the detail in red.
+pub fn draw_list(c: CardSpec, mut ink: Script, fw: f32, fh: f32) {
+    let margin = fh * 0.1
+    let x0 = margin * 1.1
+    let room = fw - x0 * 2.0
+    let items = pairs(c.stats)
+    let t = fit_size(c.title, room, fh * 0.02)
+    let small = min(t * 0.6, fh * 0.012)
+    let base = margin + t * 9.5
+    let end = ink.title(c.title, x0, base, t, c.seed)
+    ink.gold_rule(x0, min(max(end, x0 + room * 0.4), x0 + room), base + t * 2.6, small, c.seed + 5)
+    // Columns as wide as the longest item needs.
+    let widest: f32 = 0.0
+    for it in items { widest = max(widest, measure(if it.1.is_empty() { it.0.clone() } else { "${it.0}  ${it.1}" })) }
+    let cols: u64 = if c.columns > 0 { c.columns } else { umax(umin((room / max((widest + 6.0) * small, 1.0)).to_u64(), 4), 1) }
+    let per = umax((items.len() + cols - 1) / cols, 1)
+    let top = base + t * 4.4
+    let lead = min(small * 13.0, (fh - margin * 0.9 - top - small * 9.5) / max(f(per) - 1.0, 1.0))
+    let s2 = min(small, lead / 12.0)
+    let col_w = room / f(cols)
+    for i in 0..items.len() {
+        let cx = x0 + f(i / per) * col_w
+        let yy = top + s2 * 9.5 + f(i % per) * lead
+        ink.lozenge(v2(cx + s2 * 1.4, yy - s2 * 3.2), s2 * 0.9, 3)
+        let after = ink.write(items[i].0, cx + s2 * 4.0, yy, s2, body_nib(s2), c.seed + 20 + i.to_u32())
+        if !items[i].1.is_empty() {
+            let _ = ink.write(items[i].1, after + s2 * 3.0, yy, s2 * 0.9, Nib { ink: 2, ..body_nib(s2 * 0.9) }, c.seed + 60 + i.to_u32())
+        }
+    }
+}

@@ -1,0 +1,704 @@
+/// Cards for the front page of a code repository, drawn in the manner of the city: one of its rooms, or a window
+/// from its walls, on the same cream paper, with a title written by a broad pen.
+namespace city
+
+/// What a card shows. Everything has a plain default, so a card needs no more than a title.
+pub struct CardSpec {
+    /// banner: wide, a picture and words. stats: the size of the usual stats cards, with figures. medallion: a square.
+    pub kind: str = "banner"
+    pub title: str = ""
+    /// Smaller words under the title. A `|` starts a new line.
+    pub text: str = ""
+    /// A line in red at the foot, such as the repository's name.
+    pub note: str = ""
+    /// A room of the city (cathedral, garden, library, court, harbor, market, glasshouse, opera, observatory),
+    /// or rose, window, or none.
+    pub scene: str = "rose"
+    /// Which side the picture stands on.
+    pub side: str = "left"
+    /// Figures for a stats card, as `Label=value` with `;` between them.
+    pub stats: str = ""
+    /// Size as shown on the page. The picture is drawn at twice this, so it stays sharp on fine screens.
+    pub width: u64 = 0
+    pub height: u64 = 0
+    /// Which moment of the room's day its people are at.
+    pub beat: u64 = 0
+    /// rule: a thin pen line round the card. none: bare paper.
+    pub frame: str = "rule"
+    /// Spokes of the rose window, and panes of the pointed one.
+    pub spokes: u64 = 8
+    pub lights: u64 = 3
+    pub seed: u32 = 7
+    /// A second picture, for the right side of a header.
+    pub scene2: str = ""
+    /// Contributions for each day, oldest first, separated by commas.
+    pub days: str = ""
+    /// The glass of an activity window or the glaze of a badge: ruby, cobalt, emerald, amber or violet.
+    pub glass: str = "ruby"
+    /// How many columns a list takes; 0 to choose by itself.
+    pub columns: u64 = 0
+    /// auto: rooms move as on the site and the rose window draws itself; none: a still picture.
+    pub motion: str = "auto"
+    /// Drawings in one loop of a moving card, and how many beats of the city (twelfths of a second) each one moves on.
+    pub frames: u64 = 24
+    pub step: u64 = 2
+    /// An illuminated first letter: a red letter on a gold ground with pen flourishes. none for a plain red one.
+    pub initial: str = "illuminated"
+    /// For a pinned card: which repository, as owner/name. Its facts come in as `owner/name.stars` and the like.
+    pub repo: str = ""
+}
+
+/// Which drawing of a moving card is being made. A still card is drawing 0 of 1.
+pub struct Moment {
+    pub frame: u64 = 0
+    pub of: u64 = 1
+    pub step: u64 = 2
+    /// The room whose people move; the people themselves come beside the moment, worked out once for all drawings.
+    pub room: str = ""
+    /// sketch: only the contours, as the site shows before the colors come.
+    pub look: str = "full"
+}
+
+/// Where the picture went on the card, so a later pass can find it again.
+@derive(Copy)
+pub struct Box {
+    pub x: f32 = 0.0, pub y: f32 = 0.0, pub w: f32 = 0.0, pub h: f32 = 0.0
+    /// A header's second picture, at its right.
+    pub x2: f32 = 0.0, pub y2: f32 = 0.0, pub w2: f32 = 0.0, pub h2: f32 = 0.0
+}
+
+/// Takes `key=value` settings, from the command line or from lines of a file, into a card.
+pub fn CardSpec.set(mut c: CardSpec, key: str, value: str) {
+    let v = value.trim()
+    match key.trim() {
+        "kind" => { c.kind = v }
+        "title" => { c.title = v }
+        "text" => { c.text = v }
+        "note" => { c.note = v }
+        "scene" => { c.scene = v }
+        "side" => { c.side = v }
+        "stats" => { c.stats = if v == "auto" { "" } else { v } }
+        "width" => { c.width = std.num.parse_u64(v) ?? 0 }
+        "height" => { c.height = std.num.parse_u64(v) ?? 0 }
+        "beat" => { c.beat = std.num.parse_u64(v) ?? 0 }
+        "frame" => { c.frame = v }
+        "spokes" => { c.spokes = umin(umax(std.num.parse_u64(v) ?? 8, 4), 16) }
+        "lights" => { c.lights = umin(umax(std.num.parse_u64(v) ?? 3, 1), 5) }
+        "seed" => { c.seed = (std.num.parse_u64(v) ?? 7).to_u32() }
+        "items" => { c.stats = v }
+        "langs" => { c.stats = v }
+        "scene2" => { c.scene2 = v }
+        "days" => { c.days = v }
+        "glass" => { c.glass = v }
+        "columns" => { c.columns = umin(std.num.parse_u64(v) ?? 0, 6) }
+        "motion" => { c.motion = v }
+        "frames" => { c.frames = umin(umax(std.num.parse_u64(v) ?? 24, 2), 96) }
+        "step" => { c.step = umin(umax(std.num.parse_u64(v) ?? 2, 1), 12) }
+        "initial" => { c.initial = v }
+        "repo" => { c.repo = v }
+        _ => {}
+    }
+}
+
+/// Fills every `{name}` slot in a setting from the facts gathered about the repository. A slot with no fact stays as written.
+pub fn fill(value: str, data: Map<str, str>) -> str {
+    let out = ""
+    let i: u64 = 0
+    while i < value.len() {
+        let j = next_letter(value, i)
+        if value[i..j] == "{" {
+            let close = value.find_from("}", i) catch { NotFound => { out.push(value[i..value.len()]); return out } }
+            let key = value[i + 1..close].trim()
+            if data.lookup(key) is .Some(v) {
+                out.push(v)
+                i = close + 1
+                continue
+            }
+        }
+        out.push(value[i..j])
+        i = j
+    }
+    out
+}
+
+/// `auto` stands for the usual facts of each setting.
+pub fn expand(key: str, value: str, data: Map<str, str>) -> str {
+    if value != "auto" { return value.clone() }
+    match key {
+        "stats" => if data.contains("followers") && !data.contains("stars") { "Followers={followers};Repositories={repos};Stars earned={total_stars}" } else { "Stars={stars};Forks={forks};Issues={issues};Language={language}" }
+        "langs" => "{languages}"
+        "items" => "{languages}"
+        "days" => "{contributions}"
+        "title" => "{name}"
+        "text" => "{description}"
+        "note" => "{repo}"
+        _ => value.clone()
+    }
+}
+
+/// What a card left empty, taken from the repository where it can be.
+pub fn fill_defaults(mut c: CardSpec, data: Map<str, str>) {
+    let titled = c.kind != "divider" && c.kind != "quote" && c.kind != "activity" && c.kind != "langs"
+    if c.title.is_empty() && titled { c.title = data.lookup("name") ?? (if c.kind == "badge" { "" } else { "Gothic World" }) }
+    if c.kind == "langs" && c.stats.is_empty() { c.stats = data.lookup("languages") ?? "" }
+    if c.kind == "activity" && c.days.is_empty() { c.days = data.lookup("contributions") ?? "" }
+    if c.kind == "pin" {
+        let p = if c.repo.is_empty() { "" } else { "${c.repo}." }
+        if !p.is_empty() && data.contains("${p}name") && (c.title.is_empty() || c.title == (data.lookup("name") ?? "")) { c.title = data.lookup("${p}name") ?? c.title.clone() }
+        if c.text.is_empty() { c.text = data.lookup("${p}description") ?? "" }
+        if c.stats.is_empty() && data.contains("${p}stars") { c.stats = fill("Language={${p}language};Stars={${p}stars};Forks={${p}forks}", data) }
+    }
+}
+
+/// Reads settings written one to a line as `key = value`. Lines starting with `#` are notes to the reader.
+pub fn CardSpec.read(mut c: CardSpec, text: str) {
+    for line in text.lines() {
+        let l = line.trim()
+        if l.is_empty() || l.starts_with("#") { continue }
+        let at = l.find("=") catch { NotFound => { continue } }
+        c.set(l[0..at].clone(), l[at + 1..l.len()].clone())
+    }
+}
+
+/// The size a kind of card is shown at, unless asked otherwise.
+fn CardSpec.size(c: CardSpec) -> (u64, u64) {
+    let (w, h): (u64, u64) = match c.kind {
+        "stats" => (495, 195)
+        "medallion" => (300, 300)
+        "header" => (1000, 220)
+        "divider" => (840, 44)
+        "badge" => (badge_width(c), 36)
+        "pin" => (495, 150)
+        "langs" => (495, 170)
+        "activity" => (840, 200)
+        "quote" => (840, 200)
+        "list" => (495, 170)
+        _ => (840, 260)
+    }
+    (if c.width > 0 { umin(umax(c.width, 120), 1600) } else { w }, if c.height > 0 { umin(umax(c.height, 80), 1200) } else { h })
+}
+
+/// The moment each room looks best at, the same as its picture in the city's own folder.
+fn best_beat(name: str) -> u64 {
+    match name {
+        "cathedral" => 253
+        "garden" => 40
+        "library" => 100
+        "harbor" => 18
+        "court" => 66
+        "market" => 30
+        "glasshouse" => 60
+        "opera" => 108
+        "observatory" => 120
+        _ => 0
+    }
+}
+
+/// A rose window seen straight on, with `spokes` petals.
+fn rose_room(spokes: u64) -> Room {
+    let k = Kit.new(1)
+    let _ = k.put(Xf { x: RIGHT, y: UP, z: EYE.mul(-1.0) })
+    k.rose(0.0, 0.0, 2.1, spokes, JEWELS, 0.35)
+    let day = Daylight { lamps: k.lamps.clone() }
+    Room { kit: k, looks: all_looks(), paints: dyes(), day, hand: Hand {}, tint: Tint {}, left: 3.0, right: 3.0, top: 3.0, bottom: 3.0 }
+}
+
+/// A tall pointed window with tracery and colored glass, seen straight on.
+fn window_room(lights: u64) -> Room {
+    let k = Kit.new(3)
+    let _ = k.put(Xf { x: RIGHT, y: UP, z: EYE.mul(-1.0) })
+    let half: f32 = 1.2
+    k.look = STONE
+    k.plate([v2(-2.0, -0.6), v2(2.0, -0.6), v2(2.0, 6.8), v2(-2.0, 6.8)], [opening(0.0, 0.0, half + 0.13, 3.4, 2.1, 9)], -0.1, 0.0)
+    k.window(0.0, 0.0, half, 3.4, lights, JEWELS, 0.3)
+    let day = Daylight { lamps: k.lamps.clone() }
+    Room { kit: k, looks: all_looks(), paints: dyes(), day, hand: Hand {}, tint: Tint {}, left: 2.3, right: 2.3, top: 6.9, bottom: 0.9 }
+}
+
+/// The pictures made for the cards rather than taken from the city: windows, a chapel, a spire and a portal.
+/// `t` is the moment of the wind for those with flags.
+pub fn card_scene(scene: str, c: CardSpec, t: f32) -> Option<Room> {
+    match scene {
+        "rose" => .Some(rose_room(c.spokes))
+        "window" => .Some(window_room(c.lights))
+        "chapel" => .Some(chapel_room(t))
+        "spire" => .Some(spire_room(t))
+        "portal" => .Some(portal_room())
+        _ => .None
+    }
+}
+
+/// The moment of the wind for a drawing: a still card catches the flags a quarter of the way through.
+fn wind_at(m: Moment) -> f32 { if m.of > 1 { f(m.frame) / f(m.of) } else { 0.25 } }
+
+/// Puts everybody into the room as they are at drawing `m.frame` of a loop. Those whose own loop fits the card's loop
+/// move; the rest stand where they are at the room's best moment, so the loop has no jump.
+pub fn people_loop(name: str, mut room: Room, stage: Stage, m: Moment, ppm: f32, base: u64) needs { std.tasks.Tasks } {
+    room.kit.fine = ppm / 180.0
+    let span = m.of * m.step
+    for a in stage.actors {
+        let n = a.track.len()
+        if n == 0 { continue }
+        let beat = if span % n == 0 { base + m.frame * m.step } else { base }
+        let b = a.track[beat % n]
+        let s = a.shots[b.cel.to_u64()]
+        build_shot(stage, name, if s.part > 0 { s } else { Shot { at: b.at, doing: s.doing, ..s } }, mut room.kit)
+    }
+}
+
+/// The picture asked for, with its people in their places.
+fn scene_room(scene: str, c: CardSpec, m: Moment, stage: Stage, ppm: f32) -> Option<Room> needs { std.tasks.Tasks } {
+    if card_scene(scene, c, wind_at(m)) is .Some(r) { return .Some(r) }
+    match scene {
+        "none" => .None
+        _ => {
+            let .Some(room) = make(scene) else { return .None }
+            let base = if c.beat > 0 { c.beat } else { best_beat(scene) }
+            if m.room == scene && stage.actors.len() > 0 {
+                people_loop(scene, mut room, stage, m, ppm, base)
+            } else {
+                people_in(scene, mut room, base, ppm)
+            }
+            .Some(room)
+        }
+    }
+}
+
+/// Draws the picture so it fits inside the box (`x`, `y`, `w`, `h`) on the card, in dots of the finished card.
+fn place_scene(scene: str, c: CardSpec, m: Moment, stage: Stage, mut px: Vec<V3>, cw: u64, x: f32, y: f32, w: f32, h: f32) -> Box needs { std.tasks.Tasks } {
+    // The pen is laid down at twice the size and shrunk, as the city's own pictures are.
+    let zoom: f32 = 0.5
+    if scene == "none" { return Box {} }
+    let own = card_scene(scene, c, 0.25)
+    let probe = match own {
+        .Some(r) => r
+        .None => {
+            let .Some(r) = make(scene) else { return Box {} }
+            r
+        }
+    }
+    // A room's own frame leaves sky round its island, so it may reach a little past the box.
+    let room_k: f32 = if card_scene(scene, c, 0.25).is_some() { 1.0 } else { 1.06 }
+    let wide = probe.left + probe.right
+    let high = probe.top + probe.bottom
+    let ppm = min(w / wide, h / high) * room_k / zoom
+    if m.look == "layer" {
+        // The page lays a picture drawn beforehand here; only say where.
+        let fr = probe.frame(ppm)
+        let cx = x / zoom + (w / zoom - f(fr.w)) * 0.5
+        let cy = y / zoom + (h / zoom - f(fr.h)) * 0.5
+        return Box { x: cx * zoom, y: cy * zoom, w: f(fr.w) * zoom, h: f(fr.h) * zoom }
+    }
+    let .Some(room) = scene_room(scene, c, m, stage, ppm) else { return Box {} }
+    let d = draw(room, ppm)
+    let corner = v2(x / zoom + (w / zoom - f(d.fr.w)) * 0.5, y / zoom + (h / zoom - f(d.fr.h)) * 0.5)
+    if m.look == "sketch" {
+        // Only the outlines and creases, as the site draws before its washes bloom.
+        let few = Drawing { dabs: d.lines.dabs.clone(), strokes: [] }
+        for i in d.kinds[1]..d.kinds[3] { few.strokes.push(d.lines.strokes[i]) }
+        ink_over(mut px, cw, zoom, corner, few)
+    } else {
+        d.wash.over(mut px, cw, zoom, corner, v2(0.0, 0.0))
+        ink_over(mut px, cw, zoom, corner, d.lines)
+    }
+    Box { x: corner.x * zoom, y: corner.y * zoom, w: f(d.fr.w) * zoom, h: f(d.fr.h) * zoom }
+}
+
+/// A hand-ruled line: never quite straight, a little heavier where the pen sets down.
+fn Script.rule(mut s: Script, a: V2, b: V2, nib: Nib, seed: u32) {
+    let pts: Vec<V2> = []
+    let n: u64 = 24
+    let d = b.sub(a)
+    let side = v2(-d.y, d.x).norm()
+    for i in 0..n + 1 {
+        let t = f(i) / f(n)
+        let wob = noise2(t * 3.0, 0.5, seed) * 0.9
+        pts.push(a.add(d.mul(t)).add(side.mul(wob)))
+    }
+    s.pen(pts, nib, seed)
+}
+
+/// A small gold lozenge, the mark between figures and at the ends of rules.
+fn Script.lozenge(mut s: Script, p: V2, r: f32, ink: u32) {
+    s.quads.push(Quad { a: v2(p.x - r, p.y), b: v2(p.x, p.y - r * 1.3), c: v2(p.x + r, p.y), d: v2(p.x, p.y + r * 1.3), hair: 0.8, ink, strong: 1.0 })
+}
+
+/// Splits words into lines no longer than `room` grid units.
+fn wrap(text: str, room: f32) -> Vec<str> {
+    let out: Vec<str> = []
+    for part in text.split("|") {
+        let line = ""
+        for word in part.trim().split(" ") {
+            if word.is_empty() { continue }
+            let next = if line.is_empty() { word.clone() } else { "$line $word" }
+            if measure(next) > room && !line.is_empty() {
+                out.push(line)
+                line = word.clone()
+            } else {
+                line = next
+            }
+        }
+        if !line.is_empty() { out.push(line) }
+    }
+    out
+}
+
+/// The title: its first letter in red, the rest in black, as a scribe would rubricate it.
+/// Returns where the line ends.
+pub fn Script.title(mut s: Script, text: str, x: f32, y: f32, size: f32, seed: u32) -> f32 {
+    if text.is_empty() { return x }
+    let nib = Nib { wide: size * 1.45, hair: max(size * 0.12, 0.9) }
+    let cut = next_letter(text, 0)
+    // Only a capital or a figure is illuminated; a name that starts small keeps its small red letter.
+    let first = text.byte(0)
+    let big = (first >= 65 && first <= 90) || (first >= 48 && first <= 57) || first >= 192
+    if !s.illum || !big {
+        let at = s.write(text[0..cut].clone(), x, y, size, Nib { ink: 2, ..nib }, seed)
+        return s.write(text[cut..text.len()].clone(), at, y, size, nib, seed + 1)
+    }
+    let after = s.initial(text[0..cut].clone(), x, y, size, seed)
+    s.write(text[cut..text.len()].clone(), after, y, size, nib, seed + 1)
+}
+
+/// How much wider an illuminated first letter makes a title than a plain one.
+pub fn initial_extra(illum: bool, text: str, size: f32) -> f32 {
+    if !illum || text.is_empty() { return 0.0 }
+    let b = text.byte(0)
+    if !((b >= 65 && b <= 90) || (b >= 48 && b <= 57) || b >= 192) { return 0.0 }
+    let first = text[0..next_letter(text, 0)].clone()
+    size * 13.4 - measure(first) * size
+}
+
+/// An illuminated first letter, as in a gothic book: the letter in red on a square of gold, ruled round in red and
+/// indigo, with fine indigo pen flourishes curling from its corners. Returns where the rest of the word starts.
+pub fn Script.initial(mut s: Script, letter: str, x: f32, y: f32, size: f32, seed: u32) -> f32 {
+    let side = size * 11.2
+    let x0 = x + size * 0.4
+    let y1 = y + size * 1.1
+    let y0 = y1 - side
+    let x1 = x0 + side
+    s.glazes.push(Glaze { x0, y0, x1, y1, color: v3(0.86, 0.62, 0.20), strength: 0.8, seed })
+    // A paler square inside, where the letter sits, like burnished leaf.
+    let inset = size * 1.1
+    s.glazes.push(Glaze { x0: x0 + inset, y0: y0 + inset, x1: x1 - inset, y1: y1 - inset, color: v3(0.97, 0.84, 0.52), strength: 0.5, seed: seed + 1 })
+    let red = Nib { wide: max(size * 0.3, 1.6), hair: 1.1, ink: 2 }
+    let blue = Nib { wide: max(size * 0.15, 1.1), hair: 0.9, ink: 8 }
+    s.rule(v2(x0, y0), v2(x1, y0), red, seed + 2)
+    s.rule(v2(x0, y1), v2(x1, y1), red, seed + 3)
+    s.rule(v2(x0, y0), v2(x0, y1), red, seed + 4)
+    s.rule(v2(x1, y0), v2(x1, y1), red, seed + 5)
+    let o = size * 0.7
+    s.rule(v2(x0 - o, y0 - o), v2(x1 + o, y0 - o), blue, seed + 6)
+    s.rule(v2(x0 - o, y1 + o), v2(x1 + o, y1 + o), blue, seed + 7)
+    s.rule(v2(x0 - o, y0 - o), v2(x0 - o, y1 + o), blue, seed + 8)
+    s.rule(v2(x1 + o, y0 - o), v2(x1 + o, y1 + o), blue, seed + 9)
+    // Flourishes: red dots where the rules cross, curls of fine penwork from the foot, small lozenges between.
+    let corners = [v2(x0 - o, y0 - o), v2(x1 + o, y0 - o), v2(x1 + o, y1 + o), v2(x0 - o, y1 + o)]
+    for q in 0..4 { s.lozenge(corners[q], size * 0.4, 2) }
+    s.curl(corners[3], v2(-1.0, 0.35), size * 1.5, blue, seed + 12)
+    s.curl(corners[2], v2(1.0, 0.35), size * 1.5, blue, seed + 13)
+    for k in 1..4 { s.lozenge(v2(x0 + side * f(k) / 4.0, y1 + o + size * 1.1), size * 0.28, 8) }
+    // The letter itself, a little larger than the rest, in the middle of the square.
+    let ls = size * 1.0
+    let lw = measure(letter) * ls
+    let nib = Nib { wide: ls * 1.6, hair: max(ls * 0.12, 0.9), ink: 2 }
+    let _ = s.write(letter, x0 + (side - lw) * 0.5 - ls * 0.3, y1 - (side - 9.5 * ls) * 0.5, ls, nib, seed + 20)
+    x1 + o + size * 1.2
+}
+
+/// A curl of fine penwork: a tendril leaving `c` toward `out` and winding into a small spiral.
+fn Script.curl(mut s: Script, c: V2, out: V2, r: f32, nib: Nib, seed: u32) {
+    let pts: Vec<V2> = []
+    let d = out.norm()
+    let tip = c.add(d.mul(r * 1.2))
+    for i in 0..9 { pts.push(c.lerp(tip, f(i) / 8.0)) }
+    // Spiral inward from the tip, turning one way at the top and the other at the foot.
+    let side: f32 = if out.y < 0.0 { 1.0 } else { -1.0 }
+    let a0 = std.f32.atan2(d.y, d.x)
+    for i in 1..22 {
+        let t = f(i) / 21.0
+        let a = a0 + side * t * PI * 2.4
+        let rr = r * 0.5 * (1.0 - t * 0.8)
+        let cc = tip.add(v2(-d.y, d.x).mul(side * r * 0.5))
+        pts.push(cc.add(v2(cos(a - side * PI * 0.5), sin(a - side * PI * 0.5)).mul(rr)))
+    }
+    s.pen(pts, nib, seed)
+}
+
+/// Draws a whole card. Returns its dots and how many make a row, at twice the size it is shown.
+pub fn card(c: CardSpec) -> (Vec<V3>, u64) needs { std.tasks.Tasks } {
+    let (px, w, _) = card_at(c, Moment {}, Stage.new(1))
+    (px, w)
+}
+
+/// Draws one drawing of a card. Returns its dots, how many make a row, and where its picture went.
+pub fn card_at(c: CardSpec, m: Moment, stage: Stage) -> (Vec<V3>, u64, Box) needs { std.tasks.Tasks } {
+    let pic_box = Box {}
+    let (sw, sh) = c.size()
+    let w = sw * 2
+    let h = sh * 2
+    let fw = f(w)
+    let fh = f(h)
+    let px = Vec.filled<V3>(w * h, V3 {})
+    std.tasks.par_for_chunks_mut(mut px, w * 4, { b, mut run =>
+        for i in 0..run.len() { run[i] = paper((f(i % w) + 0.5) * 2.0, (f(b * 4 + i / w) + 0.5) * 2.0) }
+    })
+    let ink = Script { quads: [], illum: c.initial != "none" }
+    let margin = min(fw, fh) * 0.075
+    let has_scene = c.scene != "none"
+    let other = c.kind == "header" || c.kind == "divider" || c.kind == "badge" || c.kind == "pin" || c.kind == "langs" || c.kind == "activity" || c.kind == "quote" || c.kind == "list"
+    if c.kind == "header" { pic_box = draw_header(c, m, stage, mut px, mut ink, w, fw, fh) }
+    if c.kind == "divider" { draw_divider(c, mut ink, fw, fh) }
+    if c.kind == "badge" { draw_badge(c, mut px, mut ink, w, fw, fh) }
+    if c.kind == "pin" { draw_pin(c, mut px, mut ink, w, fw, fh) }
+    if c.kind == "langs" { draw_langs(c, mut px, mut ink, w, fw, fh) }
+    if c.kind == "activity" { draw_activity(c, mut px, mut ink, w, fw, fh) }
+    if c.kind == "quote" { draw_quote(c, mut ink, fw, fh) }
+    if c.kind == "list" { draw_list(c, mut ink, fw, fh) }
+    if other {
+    } else if c.kind == "medallion" {
+        // A square: the picture fills it, the title runs along the foot.
+        let foot = if c.title.is_empty() { 0.0 } else { fh * 0.17 }
+        if has_scene { pic_box = place_scene(c.scene, c, m, stage, mut px, w, margin, margin * 0.8, fw - margin * 2.0, fh - margin * 1.6 - foot) }
+        if !c.title.is_empty() {
+            let size = min(foot * 0.6 / 9.5, (fw - margin * 2.0) / max(measure(c.title) + 6.0, 1.0))
+            let tw = measure(c.title) * size + initial_extra(ink.illum, c.title, size)
+            let _ = ink.title(c.title, (fw - tw) * 0.5, fh - margin * 0.9, size, c.seed)
+        }
+    } else {
+        let stats = c.kind == "stats"
+        // The picture takes a square at one side, the words the rest.
+        let pic = if has_scene { min(fh - margin * 2.0, fw * 0.42) } else { 0.0 }
+        let left_pic = c.side != "right"
+        if has_scene {
+            let px0 = if left_pic { margin * 0.9 } else { fw - margin * 0.9 - pic }
+            pic_box = place_scene(c.scene, c, m, stage, mut px, w, px0, (fh - pic) * 0.5, pic, pic)
+        }
+        let x0 = if has_scene && left_pic { margin * 0.9 + pic + margin * 0.5 } else { margin * 1.1 }
+        let x1 = if has_scene && !left_pic { fw - margin * 0.9 - pic - margin * 0.5 } else { fw - margin * 1.1 }
+        let room = x1 - x0
+        // Lines below the title: words, or figures.
+        let figures: Vec<(str, str)> = []
+        if stats {
+            for pair in c.stats.split(";") {
+                let p = pair.trim()
+                if p.is_empty() { continue }
+                let at = p.find("=") catch { NotFound => { figures.push((p, "")); continue } }
+                figures.push((p[0..at].trim(), p[at + 1..p.len()].trim()))
+            }
+        }
+        let note_rows: f32 = if c.note.is_empty() { 0.0 } else { 1.0 }
+        // Sizes in dots per grid unit: the title as large as the width allows, the rest in proportion,
+        // and all of it smaller together if it would not fit the height.
+        let title_size = min(fh * (if stats { 0.052 } else { 0.064 }), room / max(measure(c.title) + (if ink.illum { 9.0 } else { 1.0 }), 1.0))
+        let small = min(title_size * (if stats { 0.5 } else { 0.42 }), fh * (if stats { 0.022 } else { 0.024 }))
+        let lead = small * (if stats { 11.5 } else { 12.5 })
+        let body: Vec<str> = []
+        let n_rows: u64 = 0
+        let block: f32 = 0.0
+        // Twice: the words wrap differently once everything has shrunk to fit.
+        for pass in 0..3 {
+            body = if stats { [] } else { wrap(c.text, room / small) }
+            n_rows = if stats { figures.len() } else { umin(body.len(), 4) }
+            // Title from cap to rule, the rule's own room, then a line for each row and the note.
+            block = title_size * 13.6 + small * 12.5 + (f(n_rows) + note_rows - 1.0) * lead
+            let fit = min((fh - margin * 2.6) / max(block, 1.0), 1.0)
+            if pass == 2 || fit >= 0.999 { break }
+            title_size = title_size * fit
+            small = small * fit
+            lead = lead * fit
+        }
+        let line_gap = lead
+        let top = (fh - block) * 0.5
+        let base = top + title_size * 9.5
+        let end = ink.title(c.title, x0, base, title_size, c.seed)
+        // A gold rule under the title, with a lozenge at each end.
+        let ry = base + title_size * 2.6
+        let rx1 = min(max(end, x0 + room * 0.45), x1)
+        ink.rule(v2(x0 + small * 3.0, ry), v2(rx1 - small * 3.0, ry), Nib { wide: max(small * 0.5, 1.6), ink: 3, hair: 1.1 }, c.seed + 5)
+        ink.lozenge(v2(x0 + small * 1.2, ry), small * 0.9, 3)
+        ink.lozenge(v2(rx1 - small * 1.2, ry), small * 0.9, 3)
+        let y = ry + title_size * 2.0 + small * 9.5
+        let body_nib = Nib { wide: small * 1.35, hair: max(small * 0.12, 0.8) }
+        if stats {
+            // Each figure: its name in red, a gold lozenge, the number in black.
+            let label_w: f32 = 0.0
+            for fg in figures { label_w = max(label_w, measure(fg.0)) }
+            for i in 0..figures.len() {
+                let fg = figures[i]
+                let yy = y + f(i) * line_gap
+                let _ = ink.write(fg.0, x0, yy, small, Nib { ink: 2, ..body_nib }, c.seed + 20 + i.to_u32())
+                let lx = x0 + label_w * small + small * 5.0
+                ink.lozenge(v2(lx, yy - small * 3.2), small * 0.75, 3)
+                let _ = ink.write(fg.1, lx + small * 3.0, yy, small, body_nib, c.seed + 40 + i.to_u32())
+            }
+        } else {
+            for i in 0..n_rows {
+                let _ = ink.write(body[i], x0, y + f(i) * line_gap, small, body_nib, c.seed + 20 + i.to_u32())
+            }
+        }
+        if !c.note.is_empty() {
+            let ny = y + f(n_rows) * line_gap
+            let ns = small * 0.85
+            let _ = ink.write(c.note, x0, ny, ns, Nib { wide: ns * 1.3, hair: max(ns * 0.12, 0.8), ink: 2 }, c.seed + 60)
+        }
+    }
+    if c.frame == "rule" && c.kind != "badge" && c.kind != "divider" {
+        // Two ruled lines round the edge, the inner one fainter, crossing at the corners as ruled by hand.
+        let e = min(fw, fh) * 0.028
+        let nib = Nib { wide: 2.2, hair: 1.2, strong: 0.85 }
+        let thin = Nib { wide: 1.4, hair: 0.9, strong: 0.55 }
+        let o = e * 0.6
+        ink.rule(v2(e - o, e), v2(fw - e + o, e), nib, c.seed + 81)
+        ink.rule(v2(e - o, fh - e), v2(fw - e + o, fh - e), nib, c.seed + 82)
+        ink.rule(v2(e, e - o), v2(e, fh - e + o), nib, c.seed + 83)
+        ink.rule(v2(fw - e, e - o), v2(fw - e, fh - e + o), nib, c.seed + 84)
+        let g = e * 1.7
+        ink.rule(v2(g, g), v2(fw - g, g), thin, c.seed + 85)
+        ink.rule(v2(g, fh - g), v2(fw - g, fh - g), thin, c.seed + 86)
+        ink.rule(v2(g, g), v2(g, fh - g), thin, c.seed + 87)
+        ink.rule(v2(fw - g, g), v2(fw - g, fh - g), thin, c.seed + 88)
+        // Where the rules cross, a small red flower; a gold lozenge halfway along each side.
+        let r = max(e * 0.95, 6.0)
+        let mid = (e + g) * 0.5
+        ink.quatrefoil(v2(mid, mid), r, c.seed + 90)
+        ink.quatrefoil(v2(fw - mid, mid), r, c.seed + 91)
+        ink.quatrefoil(v2(mid, fh - mid), r, c.seed + 92)
+        ink.quatrefoil(v2(fw - mid, fh - mid), r, c.seed + 93)
+        ink.lozenge(v2(fw * 0.5, mid), r * 0.35, 3)
+        ink.lozenge(v2(fw * 0.5, fh - mid), r * 0.35, 3)
+        if fh > 200.0 {
+            ink.lozenge(v2(mid, fh * 0.5), r * 0.35, 3)
+            ink.lozenge(v2(fw - mid, fh * 0.5), r * 0.35, 3)
+        }
+    }
+    ink.over(mut px, w, 0.08)
+    (px, w, pic_box)
+}
+
+/// Whether a card moves, and how.
+pub fn motion_of(c: CardSpec) -> str {
+    if c.motion == "none" || c.scene == "none" { return "none" }
+    let pictured = c.kind == "banner" || c.kind == "stats" || c.kind == "medallion" || c.kind == "header"
+    if !pictured { return "none" }
+    match c.scene {
+        "rose" => "rose"
+        "window" => "bloom"
+        "portal" => "bloom"
+        "chapel" => "wind"
+        "spire" => "wind"
+        _ => "people"
+    }
+}
+
+/// Draws a card as an animated PNG: the room's people, flags and water moving in a loop, or the rose window drawing
+/// itself round like a clock's hand over its own sketch, as the site does while it loads.
+pub fn card_moving(c: CardSpec) -> Vec<u8> needs { std.tasks.Tasks } fails { image.Error } {
+    let mode = motion_of(c)
+    if mode == "rose" || mode == "bloom" {
+        let (sketch, w, b) = card_at(c, Moment { look: "sketch" }, Stage.new(1))
+        let (full, _, _) = card_at(c, Moment {}, Stage.new(1))
+        let h = full.len() / w
+        let n = c.frames
+        // Half the loop spreading round, half resting finished.
+        let spread = n * 2 / 3
+        let a = Apng.start(w.to_u32(), h.to_u32(), n.to_u32())
+        let cx = b.x + b.w * 0.5
+        let cy = b.y + b.h * 0.5
+        for i in 0..n {
+            let p = if i >= spread { 1.1 } else { f(i) / f(spread) * 1.1 }
+            let px = Vec.filled<V3>(w * h, V3 {})
+            for j in 0..w * h {
+                let x = f(j % w) + 0.5 - cx
+                let y = f(j / w) + 0.5 - cy
+                // The rose fills round like a clock's hand; anything else blooms from the ground up, as the
+                // site's washes do, with a ragged wet edge.
+                let at = if mode == "rose" {
+                    (std.f32.atan2(x, -y) / TAU + 1.0) % 1.0
+                } else {
+                    sat((b.h * 0.5 - y) / max(b.h, 1.0)) * 0.85 + noise2(x * 0.03, y * 0.03, 77) * 0.08 + 0.04
+                }
+                let k = sat((p - at) * (if mode == "rose" { 24.0 } else { 9.0 }))
+                px[j] = sketch[j].lerp(full[j], k)
+            }
+            a.add(rgba(px, w), if i == n - 1 || i == spread - 1 { 8 } else { 1 }, 12)?
+        }
+        return a.finish()
+    }
+    // Rooms of the city move their people and parts; the chapel and spire move only their flags.
+    let stage = match make(c.scene) {
+        .Some(room) => crew(c.scene, room)
+        .None => Stage.new(1)
+    }
+    let n = c.frames
+    let first = card_at(c, Moment { frame: 0, of: n, step: c.step, room: c.scene.clone() }, stage)
+    let w = first.1
+    let h = first.0.len() / w
+    let a = Apng.start(w.to_u32(), h.to_u32(), n.to_u32())
+    a.add(rgba(first.0, w), c.step.to_u32(), 12)?
+    for i in 1..n {
+        let (px, _, _) = card_at(c, Moment { frame: i, of: n, step: c.step, room: c.scene.clone() }, stage)
+        a.add(rgba(px, w), c.step.to_u32(), 12)?
+    }
+    a.finish()
+}
+
+/// A picture of a room alone, as how much it darkens the bare paper at each dot, for the card builder page to lay into
+/// its cards without drawing the room again. The room fills a frame `side` dots across at its widest.
+pub fn scene_layer(c: CardSpec, side: f32) -> (Vec<V3>, u64) needs { std.tasks.Tasks } {
+    let zoom: f32 = 0.5
+    let probe = match card_scene(c.scene, c, 0.25) {
+        .Some(r) => r
+        .None => make(c.scene) ?? rose_room(c.spokes)
+    }
+    let ppm = side / max(probe.left + probe.right, probe.top + probe.bottom) / zoom
+    let .Some(room) = scene_room(c.scene, c, Moment {}, Stage.new(1), ppm) else { return ([], 1) }
+    let d = draw(room, ppm)
+    let w = (f(d.fr.w) * zoom).to_u64()
+    let h = (f(d.fr.h) * zoom).to_u64()
+    let px = Vec.filled<V3>(w * h, V3 {})
+    for i in 0..w * h { px[i] = paper((f(i % w) + 0.5) * 2.0, (f(i / w) + 0.5) * 2.0) }
+    let bare = px.clone()
+    d.wash.over(mut px, w, zoom, v2(0.0, 0.0), v2(0.0, 0.0))
+    ink_over(mut px, w, zoom, v2(0.0, 0.0), d.lines)
+    for i in 0..w * h {
+        let b = bare[i]
+        let q = px[i]
+        px[i] = v3(min(q.x / max(b.x, 0.001), 1.0), min(q.y / max(b.y, 0.001), 1.0), min(q.z / max(b.z, 0.001), 1.0))
+    }
+    (px, w)
+}
+
+/// Lays a picture drawn by `scene_layer` (`lw` dots wide, as bytes of how much it lets through) into the box on a card.
+pub fn lay_layer(mut px: Vec<V3>, w: u64, b: Box, layer: [u8], lw: u64) {
+    if lw == 0 || b.w <= 0.0 { return }
+    let lh = layer.len() / 4 / lw
+    let h = px.len() / w
+    let x0 = max(b.x, 0.0).to_u64()
+    let y0 = max(b.y, 0.0).to_u64()
+    let x1 = umin(max(b.x + b.w, 0.0).to_u64(), w)
+    let y1 = umin(max(b.y + b.h, 0.0).to_u64(), h)
+    for y in y0..y1 {
+        for x in x0..x1 {
+            let u = min(max((f(x) + 0.5 - b.x) / b.w * f(lw) - 0.5, 0.0), f(lw) - 1.001)
+            let v = min(max((f(y) + 0.5 - b.y) / b.h * f(lh) - 0.5, 0.0), f(lh) - 1.001)
+            let iu = u.to_u64()
+            let iv = v.to_u64()
+            let fu = u - f(iu)
+            let fv = v - f(iv)
+            let k = v3(0.0, 0.0, 0.0)
+            for q in 0..4 {
+                let du: u64 = q % 2
+                let dv: u64 = q / 2
+                let wt = (if du == 0 { 1.0 - fu } else { fu }) * (if dv == 0 { 1.0 - fv } else { fv })
+                let i = ((iv + dv) * lw + iu + du) * 4
+                k = k.go(v3(from_screen(f(layer[i].to_u64()) / 255.0), from_screen(f(layer[i + 1].to_u64()) / 255.0), from_screen(f(layer[i + 2].to_u64()) / 255.0)), wt)
+            }
+            let c = px[y * w + x]
+            px[y * w + x] = v3(c.x * k.x, c.y * k.y, c.z * k.z)
+        }
+    }
+}
+
+/// Light to the bytes of a picture.
+fn rgba(px: Vec<V3>, w: u64) -> Vec<u8> needs { std.tasks.Tasks } { picture(px, w).pixels }

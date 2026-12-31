@@ -1,0 +1,151 @@
+/// Animated PNG, which GitHub shows moving in a README as browsers do. Each drawing after the first keeps only the
+/// box that changed, with the dots that did not change left clear, so a card whose people walk while its words stay
+/// still costs little more than one picture.
+namespace city
+
+/// An animated picture being written: the bytes so far, and the last drawing, to see what changed.
+pub struct Apng {
+    pub out: Vec<u8>
+    pub seq: u32 = 0
+    pub w: u32
+    pub h: u32
+    pub last: Vec<u8> = []
+    pub frames: u32 = 0
+}
+
+fn be32(mut b: Vec<u8>, v: u32) {
+    b.push((v >> 24).to_u8())
+    b.push(((v >> 16) & 255).to_u8())
+    b.push(((v >> 8) & 255).to_u8())
+    b.push((v & 255).to_u8())
+}
+fn be16(mut b: Vec<u8>, v: u32) {
+    b.push(((v >> 8) & 255).to_u8())
+    b.push((v & 255).to_u8())
+}
+fn read_be32(b: [u8], at: u64) -> u32 {
+    (b[at].to_u32() << 24) | (b[at + 1].to_u32() << 16) | (b[at + 2].to_u32() << 8) | b[at + 3].to_u32()
+}
+
+/// One chunk: its length, its four-letter name, its data and the check over name and data.
+fn chunk(mut out: Vec<u8>, name: str, data: [u8]) {
+    be32(mut out, data.len().to_u32())
+    let body: Vec<u8> = []
+    for i in 0..4 { body.push(name.byte(i)) }
+    for x in data { body.push(x) }
+    for x in body { out.push(x) }
+    be32(mut out, std.hash.crc32(body))
+}
+
+/// The chunks of a PNG file, as (name, start of data, length).
+fn chunks_of(png: [u8]) -> Vec<(str, u64, u64)> {
+    let out: Vec<(str, u64, u64)> = []
+    let at: u64 = 8
+    while at + 8 <= png.len() {
+        let n = read_be32(png, at).to_u64()
+        let name = std.text.from_utf8_slice(png[at + 4..at + 8]) ?? "????"
+        out.push((name, at + 8, n))
+        at += 12 + n
+    }
+    out
+}
+
+/// Starts an animation `w` by `h` of `frames` drawings, played over and over.
+pub fn Apng.start(w: u32, h: u32, frames: u32) -> Apng {
+    let a = Apng { out: [], w, h }
+    for x in [0x89u8, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a] { a.out.push(x) }
+    // The header: RGBA, eight bits each.
+    let ihdr: Vec<u8> = []
+    be32(mut ihdr, w)
+    be32(mut ihdr, h)
+    for x in [8u8, 6, 0, 0, 0] { ihdr.push(x) }
+    chunk(mut a.out, "IHDR", ihdr)
+    let actl: Vec<u8> = []
+    be32(mut actl, frames)
+    be32(mut actl, 0)
+    chunk(mut a.out, "acTL", actl)
+    a
+}
+
+/// Adds one drawing (RGBA, `w` by `h`), shown for `num`/`den` seconds.
+pub fn Apng.add(mut a: Apng, px: Vec<u8>, num: u32, den: u32) fails { image.Error } {
+    let w = a.w.to_u64()
+    let h = a.h.to_u64()
+    // The box that changed since the last drawing; all of it for the first.
+    let x0: u64 = 0
+    let y0: u64 = 0
+    let x1 = w
+    let y1 = h
+    let first = a.frames == 0
+    if !first {
+        x0 = w
+        y0 = h
+        x1 = 0
+        y1 = 0
+        for y in 0..h {
+            for x in 0..w {
+                let i = (y * w + x) * 4
+                if px[i] != a.last[i] || px[i + 1] != a.last[i + 1] || px[i + 2] != a.last[i + 2] {
+                    x0 = umin(x0, x)
+                    x1 = umax(x1, x + 1)
+                    y0 = umin(y0, y)
+                    y1 = umax(y1, y + 1)
+                }
+            }
+        }
+        // Nothing changed: keep one dot, so the drawing still holds its time.
+        if x1 <= x0 { x0 = 0; y0 = 0; x1 = 1; y1 = 1 }
+    }
+    let bw = x1 - x0
+    let bh = y1 - y0
+    let part: Vec<u8> = Vec.filled(bw * bh * 4, 0)
+    for y in 0..bh {
+        for x in 0..bw {
+            let i = ((y + y0) * w + x + x0) * 4
+            let j = (y * bw + x) * 4
+            let same = !first && px[i] == a.last[i] && px[i + 1] == a.last[i + 1] && px[i + 2] == a.last[i + 2]
+            if same { continue }
+            part[j] = px[i]
+            part[j + 1] = px[i + 1]
+            part[j + 2] = px[i + 2]
+            part[j + 3] = 255
+        }
+    }
+    // The encoder drops the clear channel when every dot is solid; one barely clear dot keeps all drawings alike.
+    if part[3] == 255 { part[3] = 254 }
+    let png = image.png_encode(image.Image { w: bw.to_u32(), h: bh.to_u32(), pixels: part })?
+    let fctl: Vec<u8> = []
+    be32(mut fctl, a.seq)
+    a.seq += 1
+    be32(mut fctl, bw.to_u32())
+    be32(mut fctl, bh.to_u32())
+    be32(mut fctl, x0.to_u32())
+    be32(mut fctl, y0.to_u32())
+    be16(mut fctl, num)
+    be16(mut fctl, den)
+    fctl.push(0)
+    // The first drawing replaces; the rest are laid over what is there, their clear dots letting it through.
+    fctl.push(if first { 0 } else { 1 })
+    chunk(mut a.out, "fcTL", fctl)
+    for c in chunks_of(png) {
+        if c.0 != "IDAT" { continue }
+        if first {
+            chunk(mut a.out, "IDAT", png[c.1..c.1 + c.2])
+        } else {
+            let data: Vec<u8> = []
+            be32(mut data, a.seq)
+            a.seq += 1
+            for x in png[c.1..c.1 + c.2] { data.push(x) }
+            chunk(mut a.out, "fdAT", data)
+        }
+    }
+    a.last = px.clone()
+    a.frames += 1
+}
+
+/// Ends the file and hands back its bytes.
+pub fn Apng.finish(move a: Apng) -> Vec<u8> {
+    let out = a.out
+    chunk(mut out, "IEND", [])
+    out
+}

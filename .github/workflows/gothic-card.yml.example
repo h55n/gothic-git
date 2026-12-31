@@ -1,0 +1,23 @@
+# Copy this file to .github/workflows/gothic-card.yml in your own repository.
+name: Gothic card
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 3 * * *"   # once a day, so the figures stay fresh
+  push:
+    branches: [main]
+    paths: [".github/gothic-card.conf"]
+
+permissions:
+  contents: write
+
+jobs:
+  draw:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: OWNER/gothic-cards@v1
+        with:
+          kind: banner
+          scene: cathedral
+          # title, text and note default to your repository's name, description and owner/name.
