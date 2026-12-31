@@ -1,6 +1,6 @@
-name: Gothic World Card
-description: Draws a card for your README in the ink and watercolor of Gothic World, and commits it to a branch of your repository.
-author: Gothic World Cards
+name: Gothic Cards
+description: Draws moving cards for your README in ink and watercolor, in Blood, and commits them to a branch of your repository.
+author: h55n
 branding:
   icon: image
   color: red

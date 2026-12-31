@@ -70,6 +70,12 @@ if [ -n "$repo" ] && command -v gh >/dev/null && [ -n "${GH_TOKEN:-}" ]; then
             if [ -n "$days" ]; then
                 fact contributions "$(echo "$days" | jq -r '[.data.user.contributionsCollection.contributionCalendar.weeks[].contributionDays[].contributionCount] | map(tostring) | join(",")')"
                 fact contributions_total "$(echo "$days" | jq -r .data.user.contributionsCollection.contributionCalendar.totalContributions)"
+                # Streaks and the busiest day, so a card drawn in Blood can stand in for a streak service.
+                counts=$(echo "$days" | jq -c '[.data.user.contributionsCollection.contributionCalendar.weeks[].contributionDays[].contributionCount]')
+                fact streak "$(echo "$counts" | jq '(. | reverse) as $d | ($d | if .[0] == 0 then .[1:] else . end) | (index([0]) // length)')"
+                fact longest_streak "$(echo "$counts" | jq 'reduce .[] as $c ({run: 0, best: 0}; if $c > 0 then .run += 1 | .best = ([.best, .run] | max) else .run = 0 end) | .best')"
+                fact busiest_day "$(echo "$counts" | jq 'max // 0')"
+                fact active_days "$(echo "$counts" | jq 'map(select(. > 0)) | length')"
             fi
         fi
     fi

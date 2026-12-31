@@ -141,7 +141,7 @@ pub fn expand(key: str, value: str, data: Map<str, str>) -> str {
 /// What a card left empty, taken from the repository where it can be.
 pub fn fill_defaults(mut c: CardSpec, data: Map<str, str>) {
     let titled = c.kind != "divider" && c.kind != "quote" && c.kind != "activity" && c.kind != "langs"
-    if c.title.is_empty() && titled { c.title = data.lookup("name") ?? (if c.kind == "badge" { "" } else { "Gothic World" }) }
+    if c.title.is_empty() && titled { c.title = data.lookup("name") ?? (if c.kind == "badge" { "" } else { "Gothic Cards" }) }
     if c.kind == "langs" && c.stats.is_empty() { c.stats = data.lookup("languages") ?? "" }
     if c.kind == "activity" && c.days.is_empty() { c.days = data.lookup("contributions") ?? "" }
     if c.kind == "pin" {
@@ -234,15 +234,15 @@ pub fn card_scene(scene: str, c: CardSpec, t: f32) -> Option<Room> {
 /// The moment of the wind for a drawing: a still card catches the flags a quarter of the way through.
 fn wind_at(m: Moment) -> f32 { if m.of > 1 { f(m.frame) / f(m.of) } else { 0.25 } }
 
-/// Puts everybody into the room as they are at drawing `m.frame` of a loop. Those whose own loop fits the card's loop
-/// move; the rest stand where they are at the room's best moment, so the loop has no jump.
+/// Puts everybody into the room as they are at drawing `m.frame` of a loop, from the room's best moment on.
 pub fn people_loop(name: str, mut room: Room, stage: Stage, m: Moment, ppm: f32, base: u64) needs { std.tasks.Tasks } {
     room.kit.fine = ppm / 180.0
-    let span = m.of * m.step
+    // Everybody moves, the walkers too: those whose own loop does not fit the card's walk on through it, and the
+    // card writing itself in again hides where they start over.
     for a in stage.actors {
         let n = a.track.len()
         if n == 0 { continue }
-        let beat = if span % n == 0 { base + m.frame * m.step } else { base }
+        let beat = base + m.frame * m.step
         let b = a.track[beat % n]
         let s = a.shots[b.cel.to_u64()]
         build_shot(stage, name, if s.part > 0 { s } else { Shot { at: b.at, doing: s.doing, ..s } }, mut room.kit)
@@ -443,12 +443,22 @@ pub fn card_at(c: CardSpec, m: Moment, stage: Stage) -> (Vec<V3>, u64, Box) need
 }
 
 /// Keeps the frame's rules whole and the first share `pen` of the writing, in the order the pen laid it down.
+/// The pen eases in and settles, as a scribe's hand does: slow to start, quick through the middle, slow at the end. The
+/// strokes just laid are still wet and come up from nothing, so no stroke ever pops in whole.
 pub fn Script.upto(sc: Script, pen: f32, text_end: u64) -> Script {
     if pen >= 1.0 { return sc.clone() }
-    let n = (sat(pen) * f(text_end)).to_u64()
+    let u = sat(pen)
+    let eased = u * u * (3.0 - 2.0 * u)
+    let n = (eased * f(text_end)).to_u64()
+    let wet = max(f(text_end) * 0.05, 6.0)
     let out = Script { quads: [], glazes: [], illum: sc.illum }
-    if pen > 0.04 { for g in sc.glazes { out.glazes.push(g) } }
-    for i in 0..n { out.quads.push(sc.quads[i]) }
+    let bloom = sat(u * 6.0)
+    for g in sc.glazes { if bloom > 0.0 { out.glazes.push(Glaze { strength: g.strength * bloom, ..g }) } }
+    for i in 0..n {
+        let q = sc.quads[i]
+        let age = f(n - i) / wet
+        out.quads.push(if age < 1.0 { Quad { strong: q.strong * (age * age * (3.0 - 2.0 * age)), ..q } } else { q })
+    }
     for i in text_end..sc.quads.len() { out.quads.push(sc.quads[i]) }
     out
 }
@@ -671,7 +681,7 @@ pub fn card_moving(c: CardSpec) -> Vec<u8> needs { std.tasks.Tasks } fails { ima
     for i in 0..writing {
         let p = f(i + 1) / f(writing)
         let px = story_frame(before, full, w, b, mode, p)
-        let part = ink.upto(p * 1.6, text_end)
+        let part = ink.upto(p * 1.3, text_end)
         part.over(mut px, w, 0.08)
         let hold: u32 = if i == writing - 1 { if lively { 6 } else { 54 } } else { 1 }
         a.add(rgba(px, w), hold, 12)?

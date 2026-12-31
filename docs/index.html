@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#efe6d3">
-<title>Gothic World Cards: an illuminated README from your GitHub</title>
-<meta name="description" content="Paste a GitHub name. Gothic World Cards reads the profile, finds the persona in its work, and draws a whole README of moving cards in ink and watercolor, every line by Blood code.">
+<title>Gothic Cards: an illuminated README from your GitHub</title>
+<meta name="description" content="Paste a GitHub name. Gothic Cards reads the profile, finds the persona in its work, and draws a whole README of moving cards in ink and watercolor, every line by Blood code.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Pirata+One&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
@@ -95,20 +95,20 @@ footer { margin: 60px 0 30px; font-size: 15px; color: var(--faint); text-align: 
 </style>
 </head>
 <body>
-<nav><div class="wrap"><b><i>G</i>othic World Cards</b><a href="#make">Make yours</a><a class="hide" href="#example">An example</a><a class="hide" href="#cards">The cards</a><a class="hide" href="#how">How it works</a><a href="https://github.com/h55n/gothic-cards">GitHub</a></div></nav>
+<nav><div class="wrap"><b><i>G</i>othic Cards</b><a href="#make">Make yours</a><a class="hide" href="#example">An example</a><a class="hide" href="#cards">The cards</a><a class="hide" href="#how">How it works</a><a href="https://github.com/h55n/gothic-cards">GitHub</a></div></nav>
 
 <div class="wrap">
   <section class="hero">
     <div>
       <h1>An <span>illuminated</span> README, drawn from your GitHub.</h1>
-      <p>Paste your GitHub name. The page reads your work, finds the persona in it, and draws a whole README of cards in the ink and watercolor of <a href="https://github.com/kevintngo/gothic-world">Gothic World</a>. Every card writes itself in, then its flags fly and its people walk.</p>
+      <p>Paste your GitHub name. The page reads your work, finds the persona in it, and draws a whole README of cards in ink and watercolor. Every card writes itself in, then its flags fly and its people walk.</p>
       <div class="ask">
         <input id="who" placeholder="Your GitHub name" autocomplete="off" spellcheck="false" aria-label="GitHub name">
         <button id="go">Draw my README</button>
         <div id="status" role="status"></div>
       </div>
     </div>
-    <img src="gallery/hero.png" alt="A Gothic World card writing itself in: a minster with twin spires and feast bunting blowing in the wind" width="1680" height="520">
+    <img src="gallery/hero.png" alt="A card writing itself in: a minster with twin spires and feast bunting blowing in the wind" width="1680" height="520">
   </section>
 
   <div id="make">
@@ -132,7 +132,7 @@ footer { margin: 60px 0 30px; font-size: 15px; color: var(--faint); text-align: 
       <div class="add"><select id="addkind" aria-label="Kind of card"></select><button class="quiet" id="add">Add a card</button></div>
 
       <div class="rule"><h2>Counters and plugins</h2></div>
-      <p class="lead">The usual profile add-ons, set in the colors of the cards: parchment, red ink and gold. They are drawn live by their own services each time someone opens your profile.</p>
+      <p class="lead">Your figures, streak and year are already drawn by Blood in the cards above, so a README can be all Blood. Only a visitor counter needs a live service, because it has to count each visit as it happens. If you like the usual add-ons too, they come set in parchment, red ink and gold.</p>
       <div class="plugins" id="plugins"></div>
 
       <div class="rule"><h2>Put it on GitHub</h2></div>
@@ -179,11 +179,11 @@ footer { margin: 60px 0 30px; font-size: 15px; color: var(--faint); text-align: 
       <div><h3>Read</h3><p>The page asks GitHub's public API for your profile, repositories and recent events. Nothing is sent anywhere else, and no sign-in is needed.</p></div>
       <div><h3>Find the persona</h3><p>Words in your repositories' names, descriptions and topics, weighted toward what you pushed lately, choose one of eight personas. Each brings its own buildings, glass and motto.</p></div>
       <div><h3>Draw</h3><p>Blood code, compiled to WebAssembly, draws each card here. In your repository a GitHub Action draws them again as moving PNGs, with your full year of contributions, once a day.</p></div>
-      <div><h3>Credit</h3><p>The rooms, paper, inks and washes are Gothic World by Kevin Ngo, under the MIT License. The cards, the minster and this page are built on it.</p></div>
+      <div><h3>Keep it fresh</h3><p>The workflow runs once a day, so your figures, your streak and your year in glass stay up to date without you touching the README again.</p></div>
     </div>
   </section>
 
-  <footer>Gothic World Cards. Rooms, paper and washes from <a href="https://github.com/kevintngo/gothic-world">Gothic World</a> by Kevin Ngo, MIT License. Source at <a href="https://github.com/h55n/gothic-cards">h55n/gothic-cards</a>.</footer>
+  <footer>Gothic Cards. Source, Action and credits at <a href="https://github.com/h55n/gothic-cards">h55n/gothic-cards</a>.</footer>
 </div>
 
 <script>
@@ -225,7 +225,7 @@ const $ = id => document.getElementById(id)
 const clean = v => String(v ?? '').replace(/[\r\n]+/g, ' ').replace(/;/g, ',').trim()
 const fmt = n => Number(n).toLocaleString('en-US')
 let facts = {}, repos = [], cards = [], user = '', profile = null, persona = PERSONAS[0], scores = [], honours = [], recent = {}
-const plugins = { visitors: true, stats: true, streak: true, trophies: false, graph: false }
+const plugins = { visitors: true, stats: false, streak: false, trophies: false, graph: false }
 
 const worker = new Worker('worker.js')
 const waiting = new Map()
@@ -281,7 +281,9 @@ async function make() {
     const years = Math.max(0, Math.floor((Date.now() - new Date(u.created_at)) / 3.156e10))
     recent = { days, commits, streak, stars, years, forks, langs: langs.length }
     facts = { user, name: clean(u.name || user), description: clean(u.bio), followers: u.followers, repos: u.public_repos, total_stars: stars,
-      user_languages: langs.map(([k, v]) => `${k}=${v}`).join(';') }
+      user_languages: langs.map(([k, v]) => `${k}=${v}`).join(';'),
+      // What the Action reads from the contribution calendar; here, from the recent public events.
+      contributions_total: commits, streak, longest_streak: streak, busiest_day: Math.max(0, ...Object.values(days)) }
     for (const r of own.slice(0, 40)) {
       const p = r.full_name
       Object.assign(facts, { [`${p}.name`]: r.name, [`${p}.description`]: clean(r.description), [`${p}.stars`]: r.stargazers_count, [`${p}.forks`]: r.forks_count, [`${p}.language`]: r.language || '-' })
@@ -360,7 +362,8 @@ function defaults(langs) {
   const out = [
     { file: 'hero.png', kind: 'banner', on: true, set: { title: name, text: clean(profile.bio) || p.motto, note: where, scene: p.scene, side: 'right' } },
     { file: 'year.png', kind: 'activity', on: true, set: { title: `${new Date().getFullYear()} in stained glass`, glass: p.glass } },
-    { file: 'ledger.png', kind: 'stats', on: true, set: { title: 'The ledger', scene: p.scene2, stats: 'Contributions={contributions_total};Repositories={repos};Stars earned={total_stars};Followers={followers}' } },
+    { file: 'ledger.png', kind: 'stats', on: true, set: { title: 'The ledger', scene: p.scene2, stats: 'Contributions={contributions_total};Current streak={streak} days;Longest streak={longest_streak} days;Busiest day={busiest_day}' } },
+    { file: 'figures.png', kind: 'stats', on: true, set: { title: 'At a glance', scene: 'rose', stats: 'Repositories={repos};Stars earned={total_stars};Followers={followers}' } },
     { file: 'languages.png', kind: 'langs', on: langs.length > 0, set: { title: 'Languages', langs: '{user_languages}' } },
   ]
   const lately = [...repos].sort((a, b) => new Date(b.pushed_at) - new Date(a.pushed_at)).slice(0, 4)
@@ -389,7 +392,6 @@ function settings(c, forPreview) {
     } else s.days = 'auto'
   }
   if (c.kind === 'langs' && !s.langs) s.langs = '{user_languages}'
-  if (forPreview && s.stats) s.stats = s.stats.replace('{contributions_total}', fmt(recent.commits) + '+')
   return Object.entries(s).filter(([, v]) => clean(v) !== '' || v === '').filter(([, v]) => String(v).trim() !== '').map(([k, v]) => `${k} = ${k === 'stats' || k === 'items' || k === 'days' || k === 'langs' ? String(v).replace(/[\r\n]+/g, ' ') : clean(v)}`).join('\n')
 }
 
@@ -544,9 +546,8 @@ function write() {
   if (plugins.graph) extra.push(`<p align="center">\n  <img src="${PLUGINS.graph.url(user)}" alt="Activity graph">\n</p>`)
   if (plugins.visitors) extra.push(`<p align="center">\n  <img src="${PLUGINS.visitors.url(user)}" alt="Visitors">\n</p>`)
   lines.push(...extra)
-  lines.push(`<p align="center"><sub>Cards drawn in the ink and watercolor of <a href="https://github.com/kevintngo/gothic-world">Gothic World</a> with <a href="https://github.com/h55n/gothic-cards">Gothic World Cards</a>.</sub></p>`)
   $('readme').textContent = lines.join('\n\n') + '\n'
-  const conf = ['# Gothic World cards. Each [name.png] is one card; the Action fills `auto` and {slots} from GitHub.', `# Persona: ${persona.name}`, 'seed = 7', '']
+  const conf = ['# Gothic cards. Each [name.png] is one card; the Action fills `auto` and {slots} from GitHub.', `# Persona: ${persona.name}`, 'seed = 7', '']
   for (const c of on) conf.push(`[${c.file}]`, settings(c, false), '')
   $('conf').textContent = conf.join('\n')
   $('flow').textContent = `name: Gothic cards

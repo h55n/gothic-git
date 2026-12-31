@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#efe6d3">
-<title>Gothic World Cards: make your README</title>
-<meta name="description" content="Paste your GitHub name and get a whole README of cards in the ink and watercolor of Gothic World, every line drawn by Blood code.">
+<title>Gothic Cards: make your README</title>
+<meta name="description" content="Paste your GitHub name and get a whole README of cards in ink and watercolor, every line drawn by Blood code.">
 <style>
   :root { --paper: #efe6d3; --ink: #2a2220; --red: #7a1418; --gold: #b8862b; --faint: #8a7a6a; --line: #cdbfa6; }
   html { background: var(--paper); color: var(--ink); font: 17px/1.5 Georgia, 'Times New Roman', serif; }
@@ -44,8 +44,8 @@
 </style>
 </head>
 <body>
-<h1><b>G</b>othic World Cards</h1>
-<p class="lead">Paste your GitHub name and get a whole README of cards drawn in the ink and watercolor of <a href="https://github.com/kevintngo/gothic-world">Gothic World</a>. Change any card, turn it off, or add more. Every line of every card is drawn by Blood code, here in your browser and again by the Action that keeps them fresh.</p>
+<h1><b>G</b>othic Cards</h1>
+<p class="lead">Paste your GitHub name and get a whole README of cards drawn in ink and watercolor. The full site is at <a href="https://h55n.github.io/gothic-cards/">h55n.github.io/gothic-cards</a>. Change any card, turn it off, or add more. Every line of every card is drawn by Blood code, here in your browser and again by the Action that keeps them fresh.</p>
 
 <div class="row">
   <input id="who" placeholder="Your GitHub name" autocomplete="off" spellcheck="false">
@@ -78,13 +78,13 @@
   </div>
 </div>
 
-<footer>The rooms, paper, inks and washes are <a href="https://github.com/kevintngo/gothic-world">Gothic World</a> by Kevin Ngo, under the MIT License. Previews of the rooms here are drawn beforehand; the Action draws them anew, and sets their people moving.</footer>
+<footer>Previews of the rooms here are drawn beforehand; the Action draws them anew, and sets their people moving.</footer>
 
 <script>
 'use strict'
 // The page keeps the form and writes the files; the drawing is the Blood code in card.wasm, run in worker.js.
 
-const ACTION = 'h55n/gothic-cards@v1'   // where the Action lives
+const ACTION = 'h55n/gothic-cards@main'   // where the Action lives
 const SCENES = ['cathedral', 'chapel', 'spire', 'portal', 'garden', 'library', 'court', 'harbor', 'market', 'glasshouse', 'opera', 'observatory', 'rose', 'window', 'none']
 const GLASS = ['ruby', 'cobalt', 'emerald', 'amber', 'violet']
 const KINDS = {
@@ -262,9 +262,9 @@ function write() {
     if (w === 495 && on[i + 1] && KINDS[on[i + 1].kind].width === 495) { lines.push(`<p align="center">\n  ${img(c)}\n  ${img(on[i + 1])}\n</p>`); i++; continue }
     lines.push(`<p align="center">\n  ${img(c)}\n</p>`)
   }
-  lines.push(`<p align="center"><sub>Cards drawn in the ink and watercolor of <a href="https://github.com/kevintngo/gothic-world">Gothic World</a>.</sub></p>`)
+  lines.push(`<p align="center"><sub>Cards drawn in ink and watercolor. The full site is at <a href="https://h55n.github.io/gothic-cards/">h55n.github.io/gothic-cards</a>.</sub></p>`)
   $('readme').textContent = lines.join('\n\n') + '\n'
-  const conf = ['# Gothic World cards. Each [name.png] is one card; the Action fills `auto` and {slots} from GitHub.', 'seed = 7', '']
+  const conf = ['# Gothic cards. Each [name.png] is one card; the Action fills `auto` and {slots} from GitHub.', 'seed = 7', '']
   for (const c of on) conf.push(`[${c.file}]`, settings(c, false), '')
   $('conf').textContent = conf.join('\n')
   $('flow').textContent = `name: Gothic cards

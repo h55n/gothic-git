@@ -20,7 +20,7 @@ git -C "$work/tree" add -- *.png 2>/dev/null || git -C "$work/tree" add -A
 if git -C "$work/tree" diff --cached --quiet; then
     echo "The cards have not changed"
 else
-    git -C "$work/tree" commit -qm "Draw Gothic World cards"
+    git -C "$work/tree" commit -qm "Draw Gothic cards"
     git -C "$work/tree" push -q origin "HEAD:$branch"
     echo "Committed $(ls "$stage" | tr '\n' ' ')to $branch"
 fi

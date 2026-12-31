@@ -1,17 +1,26 @@
-# Gothic World Cards
+<p align="center"><img src="examples/readme/hero.png" width="840" alt="Gothic Cards: moving cards for your GitHub README, drawn in ink and watercolor by Blood code"></p>
 
-Cards for the top of a README, drawn in the ink and watercolor of [Gothic World](https://github.com/kevintngo/gothic-world): the same cream paper, the same pen, the same rooms of the gothic city, and a title written with a broad nib, its first letter in red as a scribe would rubricate it.
+<p align="center"><b><a href="https://h55n.github.io/gothic-cards/">Make yours</a></b> · <a href="#put-a-card-in-your-readme">Put a card in</a> · <a href="#the-cards">The cards</a> · <a href="#all-blood">All Blood</a> · <a href="#how-it-is-made">How it is made</a></p>
 
-Every line, wash and letter is drawn by code written in [Blood](https://github.com/anomalyco/blood). No picture, font file or image generator is used.
+# Gothic Cards
 
-![A banner card with the cathedral](examples/banner-cathedral.png)
+Moving cards for the top of a README: cream paper, a broad pen, gothic buildings and rooms full of people, and a title written with a broad nib, its first letter illuminated in red and gold. Each card writes itself in, stroke by stroke, while its picture blooms out of the sketch. Then the flags fly, the bunting blows and the people walk.
+
+Every line, wash and letter is drawn by code written in [Blood](https://github.com/anomalyco/blood). No picture, font file or image generator is used. This README's own cards are drawn by this repository, from [`examples/readme/cards.conf`](examples/readme/cards.conf).
+
+<p align="center">
+  <img src="examples/readme/numbers.png" width="495" alt="In numbers: 11 kinds of card, 16 scenes, 8 personas, 0 pixels drawn by JavaScript">
+  <img src="examples/readme/kinds.png" width="495" alt="Eleven kinds of card">
+</p>
+
+<p align="center"><img src="examples/readme/d-profile.png" width="840" alt="On your profile"></p>
 
 ## On your GitHub profile
 
 A profile README is the README of the repository named after you: `YOU/YOU`. GitHub shows it at the top of your profile page. The cards work there the same way as in any other repository:
 
 1. Make the repository `YOU/YOU` if you don't have it yet, and tick "Add a README file".
-2. Add `.github/gothic-card.conf` with your cards, and `.github/workflows/gothic-card.yml` with the workflow below. The [builder page](#make-a-whole-readme) writes both for you.
+2. Add `.github/gothic-card.conf` with your cards, and `.github/workflows/gothic-card.yml` with the workflow below. The [site](https://h55n.github.io/gothic-cards/) writes both for you.
 3. Run the workflow once from the repository's Actions tab. It draws every card onto a branch of that repository named `gothic-cards`, and redraws them every day so your figures stay fresh.
 4. Put the cards in your `README.md`, each as an image from that branch:
 
@@ -23,18 +32,24 @@ A profile README is the README of the repository named after you: `YOU/YOU`. Git
 
 On a profile, `auto` and the `{slots}` fill in from you: your followers, your public repositories, the stars across them, your languages, and your last year of contributions.
 
+
+<p align="center"><img src="examples/readme/d-site.png" width="840" alt="Make a whole README"></p>
+
 ## Make a whole README
 
 Open the site at **[h55n.github.io/gothic-cards](https://h55n.github.io/gothic-cards/)** (its source is in [`docs/`](docs/)), type your GitHub name, and it lays out a whole profile README for you: a header with your name, your figures, your languages, a year of contributions in stained glass, your best repositories pinned, and a list of your tools. Turn any card off, move it, change its words or its picture, or add more. Every preview is drawn by the same Blood code, compiled to WebAssembly and run in your browser. Then copy three files: the README, the cards' config, and the workflow that draws them with your real figures every day.
 
 The site reads your public profile, repositories and recent events, finds the persona in your work (the Archivist, the Cartographer, the Artificer, the Mason, the Scribe, the Merchant, the Gardener or the Bard), and picks pictures, glass and words to suit it, with medallions for your honours and the usual counters set in parchment and red ink. To run it yourself, build it with `./builder/build.sh` and serve the `docs` folder with any static web server.
 
+
+<p align="center"><img src="examples/readme/d-moving.png" width="840" alt="Moving cards"></p>
+
 ## Moving cards
 
 Every card moves, as animated PNG, which GitHub shows moving in a README. First the card **writes itself in**: the pen lays down the title and the words stroke by stroke while the picture comes up out of its sketch. Then each picture moves in the way that suits it:
 
 - **The minster**, made for these cards, with twin spires, a crossing spire and a close decked for a feast day: every pennant and every string of bunting blows in the wind.
-- **A room of the city** moves the way the site does: its flags fly, its water runs, its wheels turn, and the people who stay in their place go about their business, in a loop.
+- **A room of the city** comes alive: its flags fly, its water runs, its wheels turn, the people at work go about their business, and the walkers cross the room on their rounds.
 - **The rose window** draws itself, the finished glass spreading round over its own sketch like a clock's hand, as the site does while it loads.
 - **The pointed window and the portal** begin as pen sketches, and their washes bloom up from the ground, as the site's washes do.
 - **The chapel and the spire** fly their pennants in the wind.
@@ -45,6 +60,9 @@ Every card moves, as animated PNG, which GitHub shows moving in a README. First 
 | ![Moving stats card with the library](examples/moving/stats-library.png) | ![Chapel with its pennants in the wind](examples/moving/banner-chapel.png) |
 
 A moving room of the city takes the Action three to four minutes to draw, because every one of its 24 drawings models, lights and inks the whole room. The chapel takes about 25 seconds, the rose, window and portal a few. Set `motion = none` for a still card, `motion = write` for a card that only writes itself in, or fewer `frames` for a smaller file.
+
+
+<p align="center"><img src="examples/readme/d-cards.png" width="840" alt="The cards"></p>
 
 ## The cards
 
@@ -77,6 +95,9 @@ A moving room of the city takes the Action three to four minutes to draw, becaus
 ![Quote card](examples/quote.png)
 
 ![License badge](examples/badge-license.png) ![Build badge](examples/badge-build.png)
+
+
+<p align="center"><img src="examples/readme/d-put.png" width="840" alt="Put a card in your README"></p>
 
 ## Put a card in your README
 
@@ -148,6 +169,8 @@ In the Action, `auto` fills a setting with the usual facts, and `{slot}` puts on
 | `{languages}` | Every language with its size, for a `langs` card |
 | `{user}`, `{followers}`, `{repos}`, `{total_stars}` | The owner, their followers, public repositories, and stars across them |
 | `{contributions}` | Contributions for each day of the last year, for an `activity` card |
+| `{contributions_total}`, `{active_days}` | Contributions in the last year, and the days that had any |
+| `{streak}`, `{longest_streak}`, `{busiest_day}` | The current and longest run of days with contributions, and the most in one day |
 
 `stats = auto` gives stars, forks, issues and language. `langs`, `pin` and `activity` cards fill themselves if you leave them empty.
 
@@ -161,7 +184,7 @@ Give them as inputs of the Action, or as `key = value` lines in `.github/gothic-
 | `title` | The title. Its first letter is written in red. | the repository's name |
 | `text` | Words under the title. A `\|` starts a new line. | the repository's description |
 | `note` | A red line at the foot | `owner/repo` |
-| `scene` | A room of the city: `cathedral`, `garden`, `library`, `court`, `harbor`, `market`, `glasshouse`, `opera`, `observatory`; gothic buildings made for the cards: `chapel`, `spire`, `portal`; glass: `rose`, `window`; or `none` | `rose` |
+| `scene` | A room of the city: `cathedral`, `garden`, `library`, `court`, `harbor`, `market`, `glasshouse`, `opera`, `observatory`; gothic buildings made for the cards: `minster`, `chapel`, `spire`, `portal`; glass: `rose`, `window`; or `none` | `rose` |
 | `side` | Where the picture stands: `left` or `right` | `left` |
 | `stats` (or `items`, `langs`) | Figures for `stats`, items for `list`, languages and sizes for `langs`, the foot of a `pin`: `Stars=12;Forks=3;Language=Blood`. `auto` reads them from GitHub | none |
 | `scene2` | The picture at the right of a `header` | same as `scene` |
@@ -174,7 +197,7 @@ Give them as inputs of the Action, or as `key = value` lines in `.github/gothic-
 | `beat` | Which moment of the room's day its people are at | the room's best moment |
 | `frame` | `rule` for a hand-ruled double line, `none` for bare paper | `rule` |
 | `seed` | Any number; changes the small wobbles of the pen | 7 |
-| `motion` | `auto`: rooms move and the rose draws itself; `none`: a still picture | `auto` |
+| `motion` | `auto`: the card writes itself in, then its picture moves; `write`: it only writes itself in; `none`: a still card | `auto` |
 | `frames`, `step` | Drawings in one loop of a moving card, and how many twelfths of a second of the city each one moves on | 24, 2 |
 | `initial` | `illuminated`: a capital first letter in red on gold, with pen flourishes; `none`: a plain red letter | `illuminated` |
 | `repo` | For a `pin`: which repository, as `owner/name`. The Action reads its facts | the current one |
@@ -183,6 +206,14 @@ Give them as inputs of the Action, or as `key = value` lines in `.github/gothic-
 | `branch` | Output branch. Empty draws the card into the workspace only, for your own steps to use. | `gothic-cards` |
 
 The letters cover English, the accented letters of most Western European languages, digits and common marks. Anything else is written as a small diamond, so it is easy to spot.
+
+<p align="center"><img src="examples/readme/d-blood.png" width="840" alt="All Blood"></p>
+
+## All Blood
+
+A README cannot run code, so "all Blood" means every picture in it is drawn by Blood. That covers everything a profile usually borrows from outside services: your figures, your languages, your year of contributions, your streak and your busiest day are all cards here, drawn by the Action from GitHub's own numbers and refreshed every day. The one thing Blood cannot stand in for is a visitor counter, because counting each visit needs a server that answers every time the page is opened; the site offers one set in the cards' colors if you want it.
+
+The motion follows the same rules as a film made in Blood: every drawing is a pure function of its moment, so any frame can be drawn alone and comes out the same every time. The pen eases in and settles, the strokes just laid come up from nothing so no stroke pops in whole, the washes bloom from the ground with a wet edge, and the people walk their own rounds through the loop.
 
 ## Draw a card on your own computer
 
@@ -197,7 +228,10 @@ Cards without a room take a fraction of a second, and a card with the rose or th
 
 ## Why an Action, and not a link that draws on request
 
-Cards like github-readme-stats are drawn by a server each time the README is opened. GitHub's image proxy gives up after a few seconds, and a room of Gothic World takes ten seconds or more to draw. Drawing once in an Action, then serving the finished picture from the repository, is fast for every reader and needs no server.
+Cards like github-readme-stats are drawn by a server each time the README is opened. GitHub's image proxy gives up after a few seconds, and a room of the city takes ten seconds or more to draw. Drawing once in an Action, then serving the finished picture from the repository, is fast for every reader and needs no server.
+
+
+<p align="center"><img src="examples/readme/d-made.png" width="840" alt="How it is made"></p>
 
 ## How it is made
 
@@ -205,11 +239,16 @@ Cards like github-readme-stats are drawn by a server each time the README is ope
 - `src/card/card.blood`: the settings, the banner, stats and medallion cards, the hand-ruled frame, the gold rule under the title, and the scenes.
 - `src/card/kinds.blood`: the other kinds, and the watercolor glaze that fills language bands, glass panes and badges.
 - `src/card/apng.blood`: animated PNG, keeping only what changed from one drawing to the next.
-- `src/card/web.blood`: what the builder page calls, compiled to WebAssembly.
-- `builder/`: the builder page. Its script only fetches your public GitHub figures, keeps the form and writes the files; the drawing is Blood.
+- `src/card/chapels.blood`: the gothic buildings made for the cards: the minster, the chapel, the spire and the portal.
+- `src/card/web.blood`: what the site calls, compiled to WebAssembly, including the drawings of a card writing itself in.
+- `docs/`: the site, served by GitHub Pages. Its script only fetches public GitHub figures, works out the persona, keeps the form and writes the files; every dot is drawn by Blood. `builder/` is the earlier, plainer page.
 - `src/card/main.blood`: the `card` command.
-- Everything else in `src/` is Gothic World itself, unchanged: the paper, the inks, the washes and the rooms.
+- Everything else in `src/` is the paper, the inks, the washes and the rooms of the city, unchanged from the project credited below.
+
+<p align="center"><img src="examples/readme/d-credit.png" width="840" alt="Credit"></p>
 
 ## Credit and license
 
-The rooms, paper, inks and washes are [Gothic World](https://github.com/kevintngo/gothic-world) by Kevin Ngo, under the MIT License, kept unchanged in `src/`. Its license and copyright notice are in [`LICENSE`](LICENSE). The card code in `src/card/` and `action/` is added under the same license.
+The art style and the idea come from [Gothic World](https://github.com/kevintngo/gothic-world) by Kevin Ngo. Its paper, inks, washes and rooms are used in `src/` under the MIT License, and its copyright notice is kept in [`LICENSE`](LICENSE), as that license asks. The cards, the minster and the other buildings, the Action and the site are added under the same license.
+
+<p align="center"><img src="examples/readme/closing.png" width="840" alt="Every line, wash and person is drawn by code."></p>

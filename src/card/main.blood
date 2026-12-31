@@ -52,6 +52,15 @@ pub fn main() -> u8 fails { std.sys.IoError, image.Error, std.Malformed } {
             say("card OUT.png [--from FILE] [--data FILE] [key=value ...]\n")?
             return 2
         }
+        // card --tracks SCENE: how long each of a room's people takes to come round, in beats.
+        if args[0] == "--tracks" && args.len() >= 2 {
+            let .Some(room) = city.make(args[1]) else { return 2 }
+            let stage = city.crew(args[1], room)
+            let out = ""
+            for a in stage.actors { out.push("${a.track.len()} ") }
+            say("${args[1]}: $out\n")?
+            return 0
+        }
         // card --layer SCENE OUT.png SIDE: a room alone, for the builder page.
         if args[0] == "--layer" && args.len() >= 3 {
             let c = city.CardSpec { scene: args[1].clone() }
