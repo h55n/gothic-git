@@ -1,5 +1,5 @@
-// Holds the Blood card program (card.wasm) and draws cards for the page, one at a time, off the page's own thread.
-// It draws nothing itself: every dot is made by the Blood code in src/card/.
+// Holds the Blood card program (card.wasm) and draws cards for the page, off the page's own thread.
+// It draws nothing itself: every dot, and every drawing of a card writing itself in, is made by the Blood code in src/card/.
 'use strict'
 
 let ink = null
@@ -40,14 +40,18 @@ onmessage = async ({ data: job }) => {
     const s = put(enc.encode(job.settings)), d = put(enc.encode(job.facts))
     const size = ink.gc_size(s[0], s[1], d[0], d[1]) >>> 0
     const w = size >>> 16, h = size & 65535
-    const o = ink.blood_alloc(w * h * 4, 16) >>> 0
+    const frames = Math.max(1, job.frames | 0)
+    const bytes = w * h * 4 * frames
+    const o = ink.blood_alloc(bytes, 16) >>> 0
     const l1 = put(one ? one.px : new Uint8Array(0)), l2 = put(two ? two.px : new Uint8Array(0))
-    const ok = ink.gc_draw_layered(s[0], s[1], d[0], d[1], o, w * h * 4, l1[0], l1[1], one ? one.w : 0, l2[0], l2[1], two ? two.w : 0)
-    const px = new Uint8ClampedArray(ink.memory.buffer, o, w * h * 4).slice()
+    const ok = frames > 1
+      ? ink.gc_draw_story(s[0], s[1], d[0], d[1], o, bytes, l1[0], l1[1], one ? one.w : 0, l2[0], l2[1], two ? two.w : 0, frames)
+      : ink.gc_draw_layered(s[0], s[1], d[0], d[1], o, bytes, l1[0], l1[1], one ? one.w : 0, l2[0], l2[1], two ? two.w : 0)
+    const px = new Uint8ClampedArray(ink.memory.buffer, o, bytes).slice()
     for (const [at, , n] of [s, d, l1, l2]) ink.blood_free(at, n)
-    ink.blood_free(o, w * h * 4)
+    ink.blood_free(o, bytes)
     if (!ok) throw new Error('The card could not be drawn')
-    postMessage({ id: job.id, w, h, px }, [px.buffer])
+    postMessage({ id: job.id, w, h, frames, px }, [px.buffer])
   } catch (e) {
     postMessage({ id: job.id, error: String(e && e.message || e) })
   }

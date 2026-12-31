@@ -172,3 +172,107 @@ pub fn portal_room() -> Room {
     k.lamp(v3(0.0, 1.5, -1.5), 0.9, 0.6, 3.5, v3(1.0, 0.7, 0.35))
     room_of(k, 5.2, 5.2, 11.0, 1.0)
 }
+
+/// A square tower with buttressed corners, a bell stage, a ring of pinnacles, a spire, and a pennant at its tip.
+fn Kit.tower(mut k: Kit, x: f32, z: f32, tw: f32, th: f32, tall: f32, one: u32, two: u32) {
+    let back = k.put(shift(x, 0.0, z))
+    k.look = STONE
+    k.box(-tw * 0.5, 0.0, -tw * 0.5, tw * 0.5, th, tw * 0.5)
+    k.shelf(-tw * 0.5, -tw * 0.5, tw * 0.5, tw * 0.5, th * 0.42, 0.18, 0.3)
+    k.shelf(-tw * 0.5, -tw * 0.5, tw * 0.5, tw * 0.5, th * 0.7, 0.18, 0.3)
+    k.shelf(-tw * 0.5, -tw * 0.5, tw * 0.5, tw * 0.5, th - 0.1, 0.24, 0.4)
+    for q in 0..4 {
+        let b3 = k.put(turn_y(f(q) * PI * 0.5))
+        k.look = STONE
+        k.window(0.0, th * 0.7 + 0.5, 0.48, th * 0.3 - 2.4, 2, VOID, -0.05)
+        k.window(0.0, th * 0.42 + 0.7, 0.3, th * 0.28 - 2.2, 1, JEWELS, 0.1)
+        k.parapet(-tw * 0.5 + 0.2, tw * 0.5 - 0.2, th + 0.3, tw * 0.5 + 0.02, 0.7)
+        for s in 0..2 {
+            let bx: f32 = if s == 0 { -tw * 0.5 + 0.3 } else { tw * 0.5 - 0.3 }
+            k.buttress(bx, 0.0, tw * 0.5, 0.55, 0.8, th * 0.84, 4)
+        }
+        k.at = b3
+    }
+    for q in 0..4 {
+        let sx: f32 = if q & 1 == 0 { 1.0 } else { -1.0 }
+        let sz: f32 = if q & 2 == 0 { 1.0 } else { -1.0 }
+        k.pinnacle(sx * (tw * 0.5 - 0.2), th + 0.3, sz * (tw * 0.5 - 0.2), 0.38, 0.9, 1.5)
+    }
+    k.spire(0.0, th + 0.2, 0.0, tw * 0.38, tall)
+    k.flagpole(v3(0.0, th + tall + 0.2, 0.0), 1.1, 3.2, 0.9, one, two)
+    k.at = back
+}
+
+/// A minster on its close, made for the cards: a long nave between lower aisles held by buttresses, a west front with
+/// three portals and a great rose, twin towers with spires, a slender spire over the crossing, and the close decked
+/// for a feast day with bunting strung between the towers and down to two poles in the forecourt. Every flag and
+/// every string of bunting blows in the wind, so the picture is never still. `t` is the moment of the wind.
+pub fn minster_room(t: f32) -> Room {
+    let k = Kit.new(29)
+    // The close: a plinth of dark stone and its paving, and a stair up to the doors.
+    k.look = DARK_STONE
+    k.box(-9.6, -0.9, -17.0, 9.6, 0.0, 6.2)
+    k.look = PAVING
+    k.box(-9.4, 0.0, -16.8, 9.4, 0.06, 6.0)
+    k.look = DARK_STONE
+    k.steps(-2.2, 2.2, 0.06, 3.0, 0.3, 3)
+    // The nave and its steep roof, with a ridge of cresting.
+    let wall: f32 = 8.2
+    k.look = STONE
+    k.box(-3.0, 0.0, -15.6, 3.0, wall, 0.0)
+    k.look = SLATES
+    k.prism([v2(3.45, wall - 0.1), v2(0.0, wall + 4.6), v2(-3.45, wall - 0.1)], -15.9, 0.25)
+    k.look = CARVED
+    k.cresting(0.0, 0.0, wall + 4.6, 0.0, 0.2)
+    // The aisles, lower on either side under lean-to roofs, their bays held by buttresses and pinnacles.
+    let aisle: f32 = 4.6
+    k.look = STONE
+    k.box(3.0, 0.0, -15.2, 5.6, aisle, -2.4)
+    k.box(-5.6, 0.0, -15.2, -3.0, aisle, -2.4)
+    k.look = SLATES
+    k.prism([v2(5.9, aisle - 0.1), v2(3.0, aisle + 2.0), v2(3.0, aisle - 0.1)], -15.4, 0.25)
+    k.prism([v2(-3.0, aisle - 0.1), v2(-3.0, aisle + 2.0), v2(-5.9, aisle - 0.1)], -15.4, 0.25)
+    k.side_bays(5.6, -14.8, -2.8, 5, aisle + 0.6)
+    k.side_bays(-5.6, -14.8, -2.8, 5, aisle + 0.6)
+    // The west front of the nave: a gable with the great door and a rose above it.
+    let front = k.put(shift(0.0, 0.0, 0.0))
+    k.look = STONE
+    k.plate([v2(3.1, 0.0), v2(3.1, wall + 0.2), v2(0.0, wall + 4.9), v2(-3.1, wall + 0.2), v2(-3.1, 0.0)], [ring2(0.0, wall - 1.4, 1.6, 40), opening(0.0, 0.0, 1.05, 2.5, 2.0, 9)], -0.1, 0.5)
+    let b2 = k.put(shift(0.0, 0.0, 0.5))
+    k.portal(0.0, 1.05, 2.5, 4, 0.8)
+    k.rose(0.0, wall - 1.4, 1.6, 12, JEWELS, 0.3)
+    k.look = STONE
+    k.gablet(0.0, 4.3, 2.4, 1.9, 0.3, 1.0, 0.22)
+    k.budded(0.0, wall + 0.2, 3.15, 4.7, 0.1, 0.2)
+    k.look = GLASS_GOLD
+    k.flat([v3(-1.05, 0.0, -0.3), v3(1.05, 0.0, -0.3), v3(1.05, 3.4, -0.3), v3(-1.05, 3.4, -0.3)])
+    k.lamp(v3(0.0, 1.6, -1.4), 0.9, 0.6, 3.5, v3(1.0, 0.7, 0.35))
+    k.at = b2
+    k.at = front
+    // The twin towers over the ends of the aisles, each with its own small door.
+    k.tower(-4.4, -1.2, 3.0, 13.4, 8.4, CRIMSON, MUSTARD)
+    k.tower(4.4, -1.2, 3.0, 13.4, 8.4, MUSTARD, CRIMSON)
+    for s in 0..2 {
+        let x: f32 = if s == 0 { -4.4 } else { 4.4 }
+        let d = k.put(shift(x, 0.0, 0.32))
+        k.look = STONE
+        k.portal(0.0, 0.55, 1.6, 2, 0.4)
+        k.look = GLASS_GOLD
+        k.flat([v3(-0.55, 0.0, -0.1), v3(0.55, 0.0, -0.1), v3(0.55, 2.0, -0.1), v3(-0.55, 2.0, -0.1)])
+        k.at = d
+    }
+    // A slender spire over the crossing, with its own pennant.
+    k.look = STONE
+    k.box(-1.1, wall + 3.0, -10.6, 1.1, wall + 5.4, -8.4)
+    k.spire(0.0, wall + 5.4, -9.5, 0.9, 6.0)
+    k.flagpole(v3(0.0, wall + 11.4, -9.5), 1.0, 2.6, 0.8, TEAL, MUSTARD)
+    // Feast-day bunting: between the towers, and from each tower down to a pole in the forecourt.
+    k.flagpole(v3(-8.2, 0.06, 4.6), 4.6, 2.2, 0.7, CRIMSON, IVORY)
+    k.flagpole(v3(8.2, 0.06, 4.6), 4.6, 2.2, 0.7, LAPIS, IVORY)
+    k.bunting(v3(-2.9, 13.6, 0.3), v3(2.9, 13.6, 0.3), 1.6, [CRIMSON, MUSTARD, LAPIS, IVORY, TEAL], 301)
+    k.bunting(v3(-5.9, 13.6, 0.3), v3(-8.2, 4.6, 4.6), 0.9, [MUSTARD, CRIMSON, IVORY, LAPIS], 302)
+    k.bunting(v3(5.9, 13.6, 0.3), v3(8.2, 4.6, 4.6), 0.9, [LAPIS, IVORY, CRIMSON, MUSTARD], 303)
+    k.bunting(v3(-8.2, 4.4, 4.6), v3(8.2, 4.4, 4.6), 1.4, [CRIMSON, IVORY, MUSTARD, TEAL, LAPIS, IVORY], 304)
+    k.wind(t)
+    room_of(k, 8.0, 13.6, 25.0, 7.2)
+}

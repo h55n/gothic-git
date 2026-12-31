@@ -57,6 +57,8 @@ pub struct Moment {
     pub room: str = ""
     /// sketch: only the contours, as the site shows before the colors come.
     pub look: str = "full"
+    /// How much of the card's writing the pen has laid down, from 0 to 1, as the card writes itself in.
+    pub pen: f32 = 2.0
 }
 
 /// Where the picture went on the card, so a later pass can find it again.
@@ -224,6 +226,7 @@ pub fn card_scene(scene: str, c: CardSpec, t: f32) -> Option<Room> {
         "chapel" => .Some(chapel_room(t))
         "spire" => .Some(spire_room(t))
         "portal" => .Some(portal_room())
+        "minster" => .Some(minster_room(t))
         _ => .None
     }
 }
@@ -433,6 +436,26 @@ pub fn card(c: CardSpec) -> (Vec<V3>, u64) needs { std.tasks.Tasks } {
 
 /// Draws one drawing of a card. Returns its dots, how many make a row, and where its picture went.
 pub fn card_at(c: CardSpec, m: Moment, stage: Stage) -> (Vec<V3>, u64, Box) needs { std.tasks.Tasks } {
+    let (px, w, b, ink, text_end) = card_parts(c, m, stage)
+    let part = ink.upto(m.pen, text_end)
+    part.over(mut px, w, 0.08)
+    (px, w, b)
+}
+
+/// Keeps the frame's rules whole and the first share `pen` of the writing, in the order the pen laid it down.
+pub fn Script.upto(sc: Script, pen: f32, text_end: u64) -> Script {
+    if pen >= 1.0 { return sc.clone() }
+    let n = (sat(pen) * f(text_end)).to_u64()
+    let out = Script { quads: [], glazes: [], illum: sc.illum }
+    if pen > 0.04 { for g in sc.glazes { out.glazes.push(g) } }
+    for i in 0..n { out.quads.push(sc.quads[i]) }
+    for i in text_end..sc.quads.len() { out.quads.push(sc.quads[i]) }
+    out
+}
+
+/// The card drawn but not yet inked: its paper and picture, the writing still to lay on it, and where the writing
+/// ends and the frame's rules begin.
+pub fn card_parts(c: CardSpec, m: Moment, stage: Stage) -> (Vec<V3>, u64, Box, Script, u64) needs { std.tasks.Tasks } {
     let pic_box = Box {}
     let (sw, sh) = c.size()
     let w = sw * 2
@@ -543,6 +566,7 @@ pub fn card_at(c: CardSpec, m: Moment, stage: Stage) -> (Vec<V3>, u64, Box) need
             let _ = ink.write(c.note, x0, ny, ns, Nib { wide: ns * 1.3, hair: max(ns * 0.12, 0.8), ink: 2 }, c.seed + 60)
         }
     }
+    let text_end = ink.quads.len()
     if c.frame == "rule" && c.kind != "badge" && c.kind != "divider" {
         // Two ruled lines round the edge, the inner one fainter, crossing at the corners as ruled by hand.
         let e = min(fw, fh) * 0.028
@@ -572,73 +596,91 @@ pub fn card_at(c: CardSpec, m: Moment, stage: Stage) -> (Vec<V3>, u64, Box) need
             ink.lozenge(v2(fw - mid, fh * 0.5), r * 0.35, 3)
         }
     }
-    ink.over(mut px, w, 0.08)
-    (px, w, pic_box)
+    (px, w, pic_box, ink, text_end)
 }
 
-/// Whether a card moves, and how.
+/// Whether a card moves, and how. Every card writes itself in, as a scribe would; a picture blooms from its sketch as
+/// it does, and then its people walk or its flags fly.
 pub fn motion_of(c: CardSpec) -> str {
-    if c.motion == "none" || c.scene == "none" { return "none" }
+    if c.motion == "none" || c.kind == "badge" { return "none" }
     let pictured = c.kind == "banner" || c.kind == "stats" || c.kind == "medallion" || c.kind == "header"
-    if !pictured { return "none" }
+    if !pictured || c.scene == "none" || c.motion == "write" { return "write" }
     match c.scene {
         "rose" => "rose"
         "window" => "bloom"
         "portal" => "bloom"
         "chapel" => "wind"
         "spire" => "wind"
+        "minster" => "wind"
         _ => "people"
     }
 }
 
-/// Draws a card as an animated PNG: the room's people, flags and water moving in a loop, or the rose window drawing
-/// itself round like a clock's hand over its own sketch, as the site does while it loads.
+/// The bare paper of a card, before anything is drawn or written on it.
+pub fn paper_of(c: CardSpec) -> (Vec<V3>, u64) needs { std.tasks.Tasks } {
+    let (sw, sh) = c.size()
+    let w = sw * 2
+    let h = sh * 2
+    let px = Vec.filled<V3>(w * h, V3 {})
+    std.tasks.par_for_chunks_mut(mut px, w * 4, { b, mut run =>
+        for i in 0..run.len() { run[i] = paper((f(i % w) + 0.5) * 2.0, (f(b * 4 + i / w) + 0.5) * 2.0) }
+    })
+    (px, w)
+}
+
+/// One drawing of a card writing itself in, `p` of the way through: the picture comes up out of `before` into `full`,
+/// the rose filling round like a clock's hand, a card with no picture washing in from the left, and anything else
+/// blooming from the ground up with a ragged wet edge. The writing is laid on afterwards.
+pub fn story_frame(before: Vec<V3>, full: Vec<V3>, w: u64, b: Box, mode: str, p: f32) -> Vec<V3> {
+    let h = full.len() / w
+    let px = Vec.filled<V3>(w * h, V3 {})
+    let wash = p * 1.25 - 0.1
+    let cx = b.x + b.w * 0.5
+    let cy = b.y + b.h * 0.5
+    for j in 0..w * h {
+        let x = f(j % w) + 0.5
+        let y = f(j / w) + 0.5
+        let k = if mode == "rose" {
+            sat((wash - (std.f32.atan2(x - cx, cy - y) / TAU + 1.0) % 1.0) * 24.0)
+        } else if mode == "write" {
+            sat((wash - (x / f(w) * 0.85 + noise2(x * 0.02, y * 0.02, 41) * 0.12)) * 7.0)
+        } else {
+            sat((wash - (sat((b.h * 0.5 - (y - cy)) / max(b.h, 1.0)) * 0.85 + noise2(x * 0.03, y * 0.03, 77) * 0.1)) * 8.0)
+        }
+        px[j] = before[j].lerp(full[j], k)
+    }
+    px
+}
+
+/// Draws a card as an animated PNG. First the card writes itself in: the pen lays down the title and the words stroke
+/// by stroke while the picture comes up out of its sketch, the rose filling round like a clock's hand and anything
+/// else blooming from the ground up with a ragged wet edge, as the site's washes do. Then the room's people walk, or
+/// its flags and bunting blow, for a loop before the card writes itself in again.
 pub fn card_moving(c: CardSpec) -> Vec<u8> needs { std.tasks.Tasks } fails { image.Error } {
     let mode = motion_of(c)
-    if mode == "rose" || mode == "bloom" {
-        let (sketch, w, b) = card_at(c, Moment { look: "sketch" }, Stage.new(1))
-        let (full, _, _) = card_at(c, Moment {}, Stage.new(1))
-        let h = full.len() / w
-        let n = c.frames
-        // Half the loop spreading round, half resting finished.
-        let spread = n * 2 / 3
-        let a = Apng.start(w.to_u32(), h.to_u32(), n.to_u32())
-        let cx = b.x + b.w * 0.5
-        let cy = b.y + b.h * 0.5
-        for i in 0..n {
-            let p = if i >= spread { 1.1 } else { f(i) / f(spread) * 1.1 }
-            let px = Vec.filled<V3>(w * h, V3 {})
-            for j in 0..w * h {
-                let x = f(j % w) + 0.5 - cx
-                let y = f(j / w) + 0.5 - cy
-                // The rose fills round like a clock's hand; anything else blooms from the ground up, as the
-                // site's washes do, with a ragged wet edge.
-                let at = if mode == "rose" {
-                    (std.f32.atan2(x, -y) / TAU + 1.0) % 1.0
-                } else {
-                    sat((b.h * 0.5 - y) / max(b.h, 1.0)) * 0.85 + noise2(x * 0.03, y * 0.03, 77) * 0.08 + 0.04
-                }
-                let k = sat((p - at) * (if mode == "rose" { 24.0 } else { 9.0 }))
-                px[j] = sketch[j].lerp(full[j], k)
-            }
-            a.add(rgba(px, w), if i == n - 1 || i == spread - 1 { 8 } else { 1 }, 12)?
-        }
-        return a.finish()
-    }
-    // Rooms of the city move their people and parts; the chapel and spire move only their flags.
-    let stage = match make(c.scene) {
-        .Some(room) => crew(c.scene, room)
-        .None => Stage.new(1)
-    }
+    let lively = mode == "wind" || mode == "people"
+    let stage = if lively { match make(c.scene) { .Some(room) => crew(c.scene, room), .None => Stage.new(1) } } else { Stage.new(1) }
     let n = c.frames
-    let first = card_at(c, Moment { frame: 0, of: n, step: c.step, room: c.scene.clone() }, stage)
-    let w = first.1
-    let h = first.0.len() / w
-    let a = Apng.start(w.to_u32(), h.to_u32(), n.to_u32())
-    a.add(rgba(first.0, w), c.step.to_u32(), 12)?
-    for i in 1..n {
-        let (px, _, _) = card_at(c, Moment { frame: i, of: n, step: c.step, room: c.scene.clone() }, stage)
-        a.add(rgba(px, w), c.step.to_u32(), 12)?
+    let at = if lively { Moment { frame: 0, of: n, step: c.step, room: c.scene.clone() } } else { Moment {} }
+    let (full, w, b, ink, text_end) = card_parts(c, at, stage)
+    let before = if mode == "write" { paper_of(c).0 } else { card_parts(c, Moment { look: "sketch", ..at }, stage).0 }
+    let h = full.len() / w
+    let writing: u64 = if mode == "rose" { 18 } else { 16 }
+    let total = writing + (if lively { n - 1 } else { 0 })
+    let a = Apng.start(w.to_u32(), h.to_u32(), total.to_u32())
+    for i in 0..writing {
+        let p = f(i + 1) / f(writing)
+        let px = story_frame(before, full, w, b, mode, p)
+        let part = ink.upto(p * 1.6, text_end)
+        part.over(mut px, w, 0.08)
+        let hold: u32 = if i == writing - 1 { if lively { 6 } else { 54 } } else { 1 }
+        a.add(rgba(px, w), hold, 12)?
+    }
+    if lively {
+        for i in 1..n {
+            let (px, _, _) = card_at(c, Moment { frame: i, of: n, step: c.step, room: c.scene.clone() }, stage)
+            a.add(rgba(px, w), if i == n - 1 { 18 } else { c.step.to_u32() }, 12)?
+        }
     }
     a.finish()
 }

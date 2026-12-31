@@ -83,3 +83,42 @@ pub fn draw(settings: [u8], data: [u8], mut out: [u8], look: u32) -> u32 {
     }
     if done { 1 } else { 0 }
 }
+
+/// Draws a card writing itself in, as the Action's moving cards do: `frames` drawings one after another in `out`, each
+/// as large as `gc_size` says, the picture laid in from the layers and coming up out of the bare paper while the pen
+/// lays down the writing stroke by stroke. Returns 1 when it drew.
+@export("gc_draw_story")
+pub fn draw_story(settings: [u8], data: [u8], mut out: [u8], layer: [u8], lw: u32, layer2: [u8], lw2: u32, frames: u32) -> u32 {
+    let c = spec_of(settings, data)
+    let n = city.umax(frames.to_u64(), 1)
+    let done = false
+    provide { std.tasks.PoolTasks } {
+        let (px, w, b, ink, text_end) = city.card_parts(c, city.Moment { look: "layer" }, city.Stage.new(1))
+        city.lay_layer(mut px, w, b, layer, lw.to_u64())
+        city.lay_layer(mut px, w, city.Box { x: b.x2, y: b.y2, w: b.w2, h: b.h2 }, layer2, lw2.to_u64())
+        let before = city.paper_of(c).0
+        let size = px.len() * 4
+        let mode = city.motion_of(c)
+        let how = if mode == "rose" { "rose" } else if mode == "write" || mode == "none" { "write" } else { "bloom" }
+        if size * n == out.len() {
+            for k in 0..n {
+                let p = f32_of(k + 1) / f32_of(n)
+                let fr = city.story_frame(before, px, w, b, how, p)
+                let part = ink.upto(p * 1.6, text_end)
+                part.over(mut fr, w, 0.08)
+                for i in 0..fr.len() {
+                    let q = fr[i]
+                    let o = k * size + i * 4
+                    out[o] = (city.to_screen(q.x) * 255.0 + 0.5).to_u8()
+                    out[o + 1] = (city.to_screen(q.y) * 255.0 + 0.5).to_u8()
+                    out[o + 2] = (city.to_screen(q.z) * 255.0 + 0.5).to_u8()
+                    out[o + 3] = 255
+                }
+            }
+            done = true
+        }
+    }
+    if done { 1 } else { 0 }
+}
+
+fn f32_of(n: u64) -> f32 { n.to_f32() }

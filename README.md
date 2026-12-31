@@ -25,14 +25,15 @@ On a profile, `auto` and the `{slots}` fill in from you: your followers, your pu
 
 ## Make a whole README
 
-Open the builder page in [`builder/`](builder/), type your GitHub name, and it lays out a whole profile README for you: a header with your name, your figures, your languages, a year of contributions in stained glass, your best repositories pinned, and a list of your tools. Turn any card off, move it, change its words or its picture, or add more. Every preview is drawn by the same Blood code, compiled to WebAssembly and run in your browser. Then copy three files: the README, the cards' config, and the workflow that draws them with your real figures every day.
+Open the site at **[h55n.github.io/gothic-cards](https://h55n.github.io/gothic-cards/)** (its source is in [`docs/`](docs/)), type your GitHub name, and it lays out a whole profile README for you: a header with your name, your figures, your languages, a year of contributions in stained glass, your best repositories pinned, and a list of your tools. Turn any card off, move it, change its words or its picture, or add more. Every preview is drawn by the same Blood code, compiled to WebAssembly and run in your browser. Then copy three files: the README, the cards' config, and the workflow that draws them with your real figures every day.
 
-To run the page yourself, build it with `./builder/build.sh` and serve the `builder` folder with any static web server.
+The site reads your public profile, repositories and recent events, finds the persona in your work (the Archivist, the Cartographer, the Artificer, the Mason, the Scribe, the Merchant, the Gardener or the Bard), and picks pictures, glass and words to suit it, with medallions for your honours and the usual counters set in parchment and red ink. To run it yourself, build it with `./builder/build.sh` and serve the `docs` folder with any static web server.
 
 ## Moving cards
 
-Cards with a picture move, each in the way that suits it, as animated PNG, which GitHub shows moving in a README:
+Every card moves, as animated PNG, which GitHub shows moving in a README. First the card **writes itself in**: the pen lays down the title and the words stroke by stroke while the picture comes up out of its sketch. Then each picture moves in the way that suits it:
 
+- **The minster**, made for these cards, with twin spires, a crossing spire and a close decked for a feast day: every pennant and every string of bunting blows in the wind.
 - **A room of the city** moves the way the site does: its flags fly, its water runs, its wheels turn, and the people who stay in their place go about their business, in a loop.
 - **The rose window** draws itself, the finished glass spreading round over its own sketch like a clock's hand, as the site does while it loads.
 - **The pointed window and the portal** begin as pen sketches, and their washes bloom up from the ground, as the site's washes do.
@@ -40,10 +41,10 @@ Cards with a picture move, each in the way that suits it, as animated PNG, which
 
 | | |
 | --- | --- |
-| ![Moving stats card with the library](examples/moving/stats-library.png) | ![Rose window drawing itself](examples/moving/banner-rose.png) |
-| ![Chapel with its pennants in the wind](examples/moving/banner-chapel.png) | ![Portal whose washes bloom](examples/moving/stats-portal.png) |
+| ![The minster writing itself in, its bunting blowing](examples/moving/banner-minster.png) | ![Rose window drawing itself](examples/moving/banner-rose.png) |
+| ![Moving stats card with the library](examples/moving/stats-library.png) | ![Chapel with its pennants in the wind](examples/moving/banner-chapel.png) |
 
-A moving room of the city takes the Action three to four minutes to draw, because every one of its 24 drawings models, lights and inks the whole room. The chapel takes about 25 seconds, the rose, window and portal a few. Set `motion = none` for a still card, or fewer `frames` for a smaller file.
+A moving room of the city takes the Action three to four minutes to draw, because every one of its 24 drawings models, lights and inks the whole room. The chapel takes about 25 seconds, the rose, window and portal a few. Set `motion = none` for a still card, `motion = write` for a card that only writes itself in, or fewer `frames` for a smaller file.
 
 ## The cards
 
@@ -96,7 +97,7 @@ The card is drawn by a GitHub Action and committed to a branch of its own, `goth
        runs-on: ubuntu-latest
        steps:
          - uses: actions/checkout@v4
-         - uses: h55n/gothic-cards@v1
+         - uses: h55n/gothic-cards@main
            with:
              kind: stats
              scene: library
