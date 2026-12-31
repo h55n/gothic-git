@@ -1,16 +1,16 @@
-<p align="center"><img src="examples/readme/hero.png" width="840" alt="Gothic Cards: moving cards for your GitHub README, drawn in ink and watercolor by Blood code"></p>
+<p align="center"><img src="examples/readme/hero.png" width="840" alt="Gothic Git: moving cards for your GitHub README, drawn in ink and watercolor by Blood code"></p>
 
-<p align="center"><b><a href="https://h55n.github.io/gothic-cards/">Make yours</a></b> · <a href="#put-a-card-in-your-readme">Put a card in</a> · <a href="#the-cards">The cards</a> · <a href="#all-blood">All Blood</a> · <a href="#how-it-is-made">How it is made</a></p>
+<p align="center"><b><a href="https://h55n.github.io/gothic-cards/">Make yours</a></b> · <a href="#put-a-card-in-your-readme">Put a card in</a> · <a href="#the-cards">The cards</a> · <a href="#all-in-one-world">All in one world</a> · <a href="#a-visitor-counter-of-our-own">Visitor counter</a> · <a href="#how-it-is-made">How it is made</a></p>
 
-# Gothic Cards
+# Gothic Git
 
-Moving cards for the top of a README: cream paper, a broad pen, gothic buildings and rooms full of people, and a title written with a broad nib, its first letter illuminated in red and gold. Each card writes itself in, stroke by stroke, while its picture blooms out of the sketch. Then the flags fly, the bunting blows and the people walk.
+Gothic Git draws a whole GitHub README in one world: banners, stats, streaks, trophies, typing words, graphs, skill tiles and a visitor counter, as moving cards for the top of a README: cream paper, a broad pen, gothic buildings and rooms full of people, and a title written with a broad nib, its first letter illuminated in red and gold. Each card writes itself in, stroke by stroke, while its picture blooms out of the sketch. Then the flags fly, the bunting blows and the people walk.
 
 Every line, wash and letter is drawn by code written in [Blood](https://github.com/anomalyco/blood). No picture, font file or image generator is used. This README's own cards are drawn by this repository, from [`examples/readme/cards.conf`](examples/readme/cards.conf).
 
 <p align="center">
-  <img src="examples/readme/numbers.png" width="495" alt="In numbers: 11 kinds of card, 16 scenes, 8 personas, 0 pixels drawn by JavaScript">
-  <img src="examples/readme/kinds.png" width="495" alt="Eleven kinds of card">
+  <img src="examples/readme/numbers.png" width="495" alt="In numbers: 16 kinds of card, 16 scenes, 8 personas, 0 pixels drawn by JavaScript">
+  <img src="examples/readme/kinds.png" width="495" alt="Sixteen kinds of card">
 </p>
 
 <p align="center"><img src="examples/readme/d-profile.png" width="840" alt="On your profile"></p>
@@ -79,6 +79,11 @@ A moving room of the city takes the Action three to four minutes to draw, becaus
 | `divider` | A ruled band with a red flower, to set between sections | 840 × 44 |
 | `badge` | A small label and value, like a shields badge | as wide as its words × 36 |
 | `medallion` | A square picture with a title, for an avatar or a logo | 300 × 300 |
+| `streak` | The year's contributions, the current streak in a ring of red ink under a flame, and the longest streak | 495 × 195 |
+| `trophies` | A shelf of shields, one for each figure, glazed and lettered by rank: S, A, B or C | 840 × 190 |
+| `typing` | Words that type themselves, one line after another, with a red caret | 840 × 70 |
+| `graph` | The last month of contributions as a pen line over a wash | 840 × 240 |
+| `tiles` | Skills as glazed tiles, two letters large on each and the name under it | 840 × 200 |
 
 ![Header card](examples/header.png)
 
@@ -95,6 +100,16 @@ A moving room of the city takes the Action three to four minutes to draw, becaus
 ![Quote card](examples/quote.png)
 
 ![License badge](examples/badge-license.png) ![Build badge](examples/badge-build.png)
+
+| | |
+| --- | --- |
+| ![Streak card](examples/streak.png) | ![Typing words](examples/typing.png) |
+
+![Trophies](examples/trophies.png)
+
+![Activity graph](examples/graph.png)
+
+![Skill tiles](examples/tiles.png)
 
 
 <p align="center"><img src="examples/readme/d-put.png" width="840" alt="Put a card in your README"></p>
@@ -207,13 +222,47 @@ Give them as inputs of the Action, or as `key = value` lines in `.github/gothic-
 
 The letters cover English, the accented letters of most Western European languages, digits and common marks. Anything else is written as a small diamond, so it is easy to spot.
 
-<p align="center"><img src="examples/readme/d-blood.png" width="840" alt="All Blood"></p>
+<p align="center"><img src="examples/readme/d-blood.png" width="840" alt="All in one world"></p>
 
-## All Blood
+## All in one world
 
-A README cannot run code, so "all Blood" means every picture in it is drawn by Blood. That covers everything a profile usually borrows from outside services: your figures, your languages, your year of contributions, your streak and your busiest day are all cards here, drawn by the Action from GitHub's own numbers and refreshed every day. The one thing Blood cannot stand in for is a visitor counter, because counting each visit needs a server that answers every time the page is opened; the site offers one set in the cards' colors if you want it.
+Most profile READMEs borrow pictures from outside services. Gothic Git draws its own, in the same ink and glass, from GitHub's own numbers, refreshed by the Action every day:
 
-The motion follows the same rules as a film made in Blood: every drawing is a pure function of its moment, so any frame can be drawn alone and comes out the same every time. The pen eases in and settles, the strokes just laid come up from nothing so no stroke pops in whole, the washes bloom from the ground with a wet edge, and the people walk their own rounds through the loop.
+| What people usually add | The Gothic Git card |
+| --- | --- |
+| A stats card | `stats`, or `trophies` for a shelf of ranked shields |
+| A streak card | `streak` |
+| Typing words | `typing` |
+| An activity graph | `graph` |
+| Skill icons | `tiles` |
+| Top languages | `langs` |
+| The contribution calendar | `activity`, as stained glass |
+| A visitor counter | The Gothic Git counter, below |
+
+A README cannot run code, so "all in one world" means every picture in it is drawn by Blood. The motion follows the same rules as a film made in Blood: every drawing is a pure function of its moment, so any frame can be drawn alone and comes out the same every time. The pen eases in and settles, the strokes just laid come up from nothing so no stroke pops in whole, the washes bloom from the ground with a wet edge, and the people walk their own rounds through the loop.
+
+<p align="center"><img src="examples/readme/d-counter.png" width="840" alt="A visitor counter of our own"></p>
+
+## A visitor counter of our own
+
+A counter is the one piece that cannot be a picture made ahead of time: it has to add one each time someone opens your profile, so it needs something running that answers every visit. GitHub Pages and a README image only serve files, so they cannot count by themselves.
+
+[`counter/`](counter/) is a tiny Cloudflare Worker that does it. It keeps the count in Cloudflare's free key-value store and answers with a badge whose letters are the cards' own, written once by the Blood pen into [`counter/glyphs.json`](counter/glyphs.json). To run your own, with a free Cloudflare account:
+
+```sh
+cd counter
+npx wrangler login
+npx wrangler kv namespace create COUNTS     # put the id it prints into wrangler.toml
+npx wrangler deploy                          # prints your worker's address
+```
+
+Then put it in your README, with your GitHub name:
+
+```markdown
+<img src="https://gothic-git-counter.YOU.workers.dev/YOUR-NAME.svg?label=pilgrims" alt="Visitors">
+```
+
+`label` sets the red word. Add `add=0` to show the count without adding to it. The worker tells GitHub's image proxy not to keep the picture, so each visit counts and shows the new number. `node counter/test.mjs` runs it locally with a stand-in store.
 
 ## Draw a card on your own computer
 
@@ -239,6 +288,8 @@ Cards like github-readme-stats are drawn by a server each time the README is ope
 - `src/card/card.blood`: the settings, the banner, stats and medallion cards, the hand-ruled frame, the gold rule under the title, and the scenes.
 - `src/card/kinds.blood`: the other kinds, and the watercolor glaze that fills language bands, glass panes and badges.
 - `src/card/apng.blood`: animated PNG, keeping only what changed from one drawing to the next.
+- `src/card/extras.blood`: the streak, trophies, typing words, activity graph and skill tiles.
+- `counter/`: the visitor counter's worker, and the letters it writes with.
 - `src/card/chapels.blood`: the gothic buildings made for the cards: the minster, the chapel, the spire and the portal.
 - `src/card/web.blood`: what the site calls, compiled to WebAssembly, including the drawings of a card writing itself in.
 - `docs/`: the site, served by GitHub Pages. Its script only fetches public GitHub figures, works out the persona, keeps the form and writes the files; every dot is drawn by Blood. `builder/` is the earlier, plainer page.
@@ -249,6 +300,6 @@ Cards like github-readme-stats are drawn by a server each time the README is ope
 
 ## Credit and license
 
-The art style and the idea come from [Gothic World](https://github.com/kevintngo/gothic-world) by Kevin Ngo. Its paper, inks, washes and rooms are used in `src/` under the MIT License, and its copyright notice is kept in [`LICENSE`](LICENSE), as that license asks. The cards, the minster and the other buildings, the Action and the site are added under the same license.
+The art style and the idea come from [Gothic World](https://github.com/kevintngo/gothic-world) by Kevin Ngo. Its paper, inks, washes and rooms are used in `src/` under the MIT License, and its copyright notice is kept in [`LICENSE`](LICENSE), as that license asks. Gothic Git's cards, the minster and the other buildings, the Action, the counter and the site are added under the same license.
 
 <p align="center"><img src="examples/readme/closing.png" width="840" alt="Every line, wash and person is drawn by code."></p>

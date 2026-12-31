@@ -1,0 +1,255 @@
+/// The add-ons most profile READMEs borrow from outside services, drawn here instead with the same pen and glass:
+/// a streak of days, a shelf of trophies, words that type themselves, a graph of the last month, and tiles for skills.
+namespace city
+
+/// A pen circle, a little uneven as drawn by hand.
+fn Script.ring(mut s: Script, c: V2, r: f32, nib: Nib, seed: u32) {
+    let pts: Vec<V2> = []
+    let n: u64 = 64
+    for i in 0..n + 1 {
+        let a = f(i) / f(n) * TAU
+        let k = r * (1.0 + noise2(f(i) * 0.15, 0.3, seed) * 0.012)
+        pts.push(c.add(v2(cos(a), sin(a)).mul(k)))
+    }
+    s.pen(pts, nib, seed)
+}
+
+/// A flame of three tongues, as illuminators drew the fire of a saint: gold, with a red heart.
+fn Script.flame(mut s: Script, c: V2, r: f32, seed: u32) {
+    for k in 0..3 {
+        let side: f32 = f(k) - 1.0
+        let h = if k == 1 { r * 1.25 } else { r * 0.85 }
+        let x = c.x + side * r * 0.32
+        let pts: Vec<V2> = []
+        for j in 0..13 {
+            let t = f(j) / 12.0
+            let wv = sin(t * PI) * r * 0.22 * (1.0 - t * 0.6)
+            pts.push(v2(x + wv * (if t < 0.5 { 1.0 } else { -1.0 }) + side * t * r * 0.2, c.y - t * h))
+        }
+        s.pen(pts, Nib { wide: max(r * 0.2, 1.6), hair: 1.0, ink: if k == 1 { 2 } else { 3 } }, seed + k.to_u32())
+    }
+}
+
+/// A heraldic shield from its top left corner, `w` wide and `h` tall.
+fn shield_points(x: f32, y: f32, w: f32, h: f32) -> Vec<V2> {
+    let pts: Vec<V2> = [v2(x, y), v2(x + w, y)]
+    for i in 0..13 {
+        let t = f(i) / 12.0
+        let a = t * PI * 0.5
+        pts.push(v2(x + w - (1.0 - cos(a)) * w * 0.5, y + h * 0.45 + sin(a) * h * 0.55))
+    }
+    for i in 1..13 {
+        let t = f(i) / 12.0
+        let a = PI * 0.5 - t * PI * 0.5
+        pts.push(v2(x + (1.0 - cos(a)) * w * 0.5, y + h * 0.45 + sin(a) * h * 0.55))
+    }
+    pts.push(v2(x, y))
+    pts
+}
+
+/// The number in a figure, read past any commas, spaces or words after it.
+fn figure_of(text: str) -> u64 {
+    let n: u64 = 0
+    let any = false
+    let i: u64 = 0
+    while i < text.len() {
+        let j = next_letter(text, i)
+        let ch = text[i..j]
+        if ch >= "0" && ch <= "9" && ch.len() == 1 {
+            n = n * 10 + (std.num.parse_u64(ch) ?? 0)
+            any = true
+        } else if ch != "," && ch != " " && any {
+            break
+        }
+        i = j
+    }
+    n
+}
+
+/// The figure at the start of a value, as written: `3,564 days` gives `3,564`.
+fn figure_text(text: str) -> str {
+    let t = text.trim()
+    let i: u64 = 0
+    while i < t.len() {
+        let j = next_letter(t, i)
+        let ch = t[i..j]
+        if !((ch >= "0" && ch <= "9" && ch.len() == 1) || ch == "," || ch == ".") { break }
+        i = j
+    }
+    if i == 0 { t.clone() } else { t[0..i].clone() }
+}
+
+/// A trophy's rank from its figure: S for the remarkable, then A, B and C.
+fn rank_of(v: u64) -> str {
+    if v >= 1000 { "S" } else if v >= 100 { "A" } else if v >= 20 { "B" } else { "C" }
+}
+
+/// The streak card: the year's contributions at the left, the current streak in a ring of red ink with a flame over
+/// it in the middle, and the longest streak at the right, as the streak services lay them out.
+pub fn draw_streak(c: CardSpec, mut px: Vec<V3>, mut ink: Script, w: u64, fw: f32, fh: f32) {
+    let items = pairs(c.stats)
+    let margin = fh * 0.1
+    let third = (fw - margin * 2.0) / 3.0
+    let big = fh * 0.0185
+    let small = fh * 0.0095
+    for i in 0..umin(items.len(), 3) {
+        let (label, value) = items[i]
+        let cx = margin + third * (f(i) + 0.5)
+        if i == 1 {
+            let r = fh * 0.2
+            let cy = fh * 0.44
+            ink.ring(v2(cx, cy), r, Nib { wide: max(r * 0.09, 2.0), hair: 1.2, ink: 2 }, c.seed + 10)
+            ink.ring(v2(cx, cy), r * 0.86, Nib { wide: 1.4, hair: 0.9, ink: 3 }, c.seed + 11)
+            ink.flame(v2(cx, cy - r * 0.92), r * 0.62, c.seed + 12)
+            let num = figure_text(value)
+            let ns = fit_size(num, r * 1.4, big * 1.1)
+            ink.centered(num, cx, cy + ns * 3.6, ns, body_nib(ns), c.seed + 13)
+            let rest = value[num.len()..value.len()].trim()
+            if !rest.is_empty() { ink.centered(rest, cx, cy + ns * 3.6 + small * 11.0, small, body_nib(small), c.seed + 15) }
+            ink.centered(label, cx, fh - margin * 1.05, small, Nib { ink: 2, ..body_nib(small) }, c.seed + 14)
+        } else {
+            let cy = fh * 0.48
+            ink.centered(value, cx, cy, big, body_nib(big), c.seed + 20 + i.to_u32())
+            ink.centered(label, cx, cy + small * 13.0, small, Nib { ink: 2, ..body_nib(small) }, c.seed + 30 + i.to_u32())
+        }
+        if i < 2 {
+            let x = margin + third * f(i + 1)
+            ink.rule(v2(x, fh * 0.22), v2(x, fh * 0.8), Nib { wide: 1.4, hair: 0.9, ink: 3 }, c.seed + 40 + i.to_u32())
+        }
+    }
+}
+
+/// A shelf of trophies: a shield for each figure, glazed by its rank, the rank written large on it, the figure and
+/// its name below.
+pub fn draw_trophies(c: CardSpec, mut px: Vec<V3>, mut ink: Script, w: u64, fw: f32, fh: f32) {
+    let items = pairs(c.stats)
+    let n = umax(items.len(), 1)
+    let margin = fh * 0.1
+    let slot = (fw - margin * 2.0) / f(n)
+    let sw = min(slot * 0.5, fh * 0.42)
+    let sh = sw * 1.2
+    let small = min(fh * 0.0085, slot / max(14.0, 1.0) / 6.0)
+    for i in 0..items.len() {
+        let (label, value) = items[i]
+        let cx = margin + slot * (f(i) + 0.5)
+        let x = cx - sw * 0.5
+        let y = margin * 1.1
+        let r = rank_of(figure_of(value))
+        let color = match r {
+            "S" => v3(0.88, 0.66, 0.24)
+            "A" => v3(0.62, 0.16, 0.16)
+            "B" => v3(0.22, 0.34, 0.62)
+            _ => v3(0.38, 0.52, 0.36)
+        }
+        glaze_box(mut px, w, x + sw * 0.08, y + sh * 0.06, x + sw * 0.92, y + sh * 0.55, color, 0.85, c.seed + i.to_u32() * 7)
+        glaze_box(mut px, w, x + sw * 0.22, y + sh * 0.55, x + sw * 0.78, y + sh * 0.85, color, 0.85, c.seed + i.to_u32() * 7 + 1)
+        ink.pen(shield_points(x, y, sw, sh), Nib { wide: max(sw * 0.05, 1.8), hair: 1.1 }, c.seed + 50 + i.to_u32())
+        let rs = sh * 0.034
+        ink.centered(r, cx, y + sh * 0.6, rs, Nib { wide: rs * 2.2, hair: max(rs * 0.18, 1.0), ink: if r == "S" { 2 } else { 1 } }, c.seed + 60 + i.to_u32())
+        ink.centered(value, cx, y + sh + small * 12.0, small * 1.15, body_nib(small * 1.15), c.seed + 70 + i.to_u32())
+        ink.centered(label, cx, y + sh + small * 25.0, small, Nib { ink: 2, ..body_nib(small) }, c.seed + 80 + i.to_u32())
+    }
+}
+
+/// Words that type themselves: one line at a time, with a red caret after it. Still, it shows the first line.
+pub fn draw_typing(c: CardSpec, mut ink: Script, fw: f32, fh: f32) {
+    let line = typing_lines(c.text)[0]
+    let s = fit_size(line, fw * 0.9, fh * 0.034)
+    let x = (fw - measure(line) * s) * 0.5
+    let base = fh * 0.5 + s * 3.4
+    let end = ink.write(line, x, base, s, body_nib(s), c.seed)
+    ink.rule(v2(end + s * 2.0, base - s * 7.6), v2(end + s * 2.0, base + s * 1.2), Nib { wide: max(s * 0.9, 2.0), hair: 1.0, ink: 2 }, c.seed + 1)
+}
+
+pub fn typing_lines(text: str) -> Vec<str> {
+    let out: Vec<str> = []
+    for part in text.split(";") { if !part.trim().is_empty() { out.push(part.trim()) } }
+    if out.len() == 0 { out.push("Hello, traveler") }
+    out
+}
+
+/// The last month of contributions as a line drawn by the pen over a wash, one lozenge for each day.
+pub fn draw_graph(c: CardSpec, mut px: Vec<V3>, mut ink: Script, w: u64, fw: f32, fh: f32) {
+    let all: Vec<u64> = []
+    for d in c.days.split(",") { let s = d.trim(); if !s.is_empty() { all.push(std.num.parse_u64(s) ?? 0) } }
+    let n = umin(all.len(), 31)
+    let days: Vec<u64> = []
+    for i in all.len() - n..all.len() { days.push(all[i]) }
+    let margin = fh * 0.1
+    let x0 = margin * 1.3
+    let room = fw - x0 * 2.0
+    let title = if c.title.is_empty() { "The last month" } else { c.title.clone() }
+    let t = fit_size(title, room * 0.6, fh * 0.012)
+    let small = min(t * 0.6, fh * 0.007)
+    let base = margin + t * 9.5
+    let _ = ink.title(title, x0, base, t, c.seed)
+    let gy0 = base + t * 4.0
+    let gy1 = fh - margin - small * 12.0
+    let most: u64 = 1
+    for d in days { most = umax(most, d) }
+    let step = room / max(f(umax(n, 2) - 1), 1.0)
+    let pts: Vec<V2> = []
+    for i in 0..days.len() {
+        let x = x0 + f(i) * step
+        let y = gy1 - (gy1 - gy0) * f(days[i]) / f(most)
+        pts.push(v2(x, y))
+        glaze_box(mut px, w, x - step * 0.42, y, x + step * 0.42, gy1, glass_color(c.glass, 2), 0.55, c.seed + i.to_u32())
+    }
+    for k in 0..4 {
+        let y = gy0 + (gy1 - gy0) * f(k) / 3.0
+        ink.rule(v2(x0, y), v2(x0 + room, y), Nib { wide: 1.0, hair: 0.8, strong: 0.35 }, c.seed + 200 + k.to_u32())
+    }
+    if pts.len() > 1 { ink.pen(pts, Nib { wide: max(fh * 0.006, 2.2), hair: 1.2, ink: 2 }, c.seed + 300) }
+    for p in pts { ink.lozenge(p, max(fh * 0.0055, 2.4), 3) }
+    let total: u64 = 0
+    for d in days { total += d }
+    let _ = ink.write("${grouped(total)} in the last ${n} days. Most in a day: ${grouped(most)}", x0, fh - margin * 0.9, small, Nib { ink: 2, ..body_nib(small) }, c.seed + 400)
+}
+
+/// Skills as glazed tiles: two letters large on each, the whole name under it.
+pub fn draw_tiles(c: CardSpec, mut px: Vec<V3>, mut ink: Script, w: u64, fw: f32, fh: f32) {
+    let items = pairs(c.stats)
+    let margin = fh * 0.1
+    let x0 = margin * 1.1
+    let room = fw - x0 * 2.0
+    let top = if c.title.is_empty() { margin } else {
+        let t = fit_size(c.title, room, fh * 0.016)
+        let base = margin + t * 9.5
+        let _ = ink.title(c.title, x0, base, t, c.seed)
+        base + t * 3.6
+    }
+    let n = umax(items.len(), 1)
+    let per_row = umax(umin(n, (room / (fh * 0.2)).to_u64()), 1)
+    let rows = (n + per_row - 1) / per_row
+    let cell = min(room / f(per_row), (fh - top - margin) / f(rows))
+    let tile = cell * 0.64
+    let gx = x0 + (room - cell * f(per_row)) * 0.5
+    for i in 0..items.len() {
+        let name = items[i].0
+        let cx = gx + cell * (f(i % per_row) + 0.5)
+        let ty = top + cell * f(i / per_row) + cell * 0.06
+        glaze_box(mut px, w, cx - tile * 0.5, ty, cx + tile * 0.5, ty + tile, language_paint(name, i), 0.8, c.seed + i.to_u32() * 5)
+        ink.pen([v2(cx - tile * 0.5, ty), v2(cx + tile * 0.5, ty), v2(cx + tile * 0.5, ty + tile), v2(cx - tile * 0.5, ty + tile), v2(cx - tile * 0.5, ty)], Nib { wide: max(tile * 0.03, 1.4), hair: 1.0 }, c.seed + 100 + i.to_u32())
+        let short = initials(name)
+        let s = tile * 0.028
+        ink.centered(short, cx, ty + tile * 0.66, s, Nib { wide: s * 2.0, hair: max(s * 0.16, 1.0), ink: 1 }, c.seed + 200 + i.to_u32())
+        let ls = min(cell * 0.013, fit_size(name, cell * 0.92, cell * 0.013))
+        ink.centered(name, cx, ty + tile + ls * 10.5, ls, body_nib(ls), c.seed + 300 + i.to_u32())
+    }
+}
+
+/// The two letters on a tile: the first of two words, or the first two of one.
+fn initials(name: str) -> str {
+    let words: Vec<str> = []
+    for w in name.split(" ") { if !w.is_empty() { words.push(w.clone()) } }
+    if words.len() == 0 { return "?" }
+    if words.len() > 1 {
+        let a = words[0]
+        let b = words[1]
+        return "${a[0..next_letter(a, 0)]}${b[0..next_letter(b, 0)]}"
+    }
+    let wd = words[0]
+    let one = next_letter(wd, 0)
+    if one >= wd.len() { return wd.clone() }
+    wd[0..next_letter(wd, one)].clone()
+}

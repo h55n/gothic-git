@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#efe6d3">
-<title>Gothic Cards: an illuminated README from your GitHub</title>
-<meta name="description" content="Paste a GitHub name. Gothic Cards reads the profile, finds the persona in its work, and draws a whole README of moving cards in ink and watercolor, every line by Blood code.">
+<title>Gothic Git: an illuminated README from your GitHub</title>
+<meta name="description" content="Paste a GitHub name. Gothic Git reads the profile, finds the persona in its work, and draws a whole README of moving cards in ink and watercolor, every line by Blood code.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Pirata+One&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
@@ -73,6 +73,27 @@ button:disabled { opacity: .5; cursor: default; }
 .plug label { display: flex; gap: 8px; align-items: center; font-size: 17px; }
 .plug img { max-width: 100%; margin-top: 8px; display: block; }
 .plug p { margin: 6px 0 0; font-size: 14px; color: var(--faint); }
+.style { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: end; background: var(--paper2); border: 1px solid var(--line); border-radius: 4px; padding: 12px 16px; margin: 0 0 14px; }
+.style label { display: grid; gap: 2px; font-size: 14px; color: var(--faint); }
+.palette { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+.palette button { background: var(--paper2); color: var(--ink); border: 1px solid var(--line); font-size: 15px; min-height: 40px; padding: 6px 12px; }
+.palette button:hover { border-color: var(--red); color: var(--red); background: var(--paper2); }
+.palette button b { color: var(--red); font-weight: 600; margin-right: 4px; }
+.studio { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 1000px) { .studio { grid-template-columns: 1fr; } }
+.readme-pane { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow: auto; background: #fff; border: 1px solid #d1d9e0; border-radius: 6px; padding: 14px; }
+@media (max-width: 1000px) { .readme-pane { position: static; max-height: none; } }
+.pane-head { display: flex; gap: 10px; align-items: baseline; border-bottom: 1px solid #d1d9e0; padding-bottom: 8px; margin-bottom: 12px; font-family: -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 14px; color: #1f2328; }
+#preview .row2 { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
+#preview canvas { height: auto; max-width: 100%; display: block; }
+#preview .ext { font: 12px -apple-system, 'Segoe UI', sans-serif; color: #59636e; border: 1px dashed #d1d9e0; border-radius: 6px; padding: 8px 10px; text-align: center; }
+.card .grip { cursor: grab; font-size: 20px; line-height: 1; color: var(--faint); padding: 4px 6px; border-radius: 3px; user-select: none; }
+.card .grip:hover { color: var(--red); background: rgba(122, 20, 24, .06); }
+.card.dragging { opacity: .4; }
+.card.over { outline: 2px dashed var(--gold); outline-offset: 3px; }
+.card .sizes { display: grid; grid-template-columns: minmax(0, 1fr) 70px 70px; gap: 8px; align-items: end; }
+.card .sizes input[type=range] { padding: 0; accent-color: var(--red); }
+.studio .card .body { grid-template-columns: 1fr; }
 .out { display: grid; gap: 18px; }
 .out pre { white-space: pre-wrap; word-break: break-word; background: var(--paper2); border: 1px solid var(--line); padding: 12px; font-size: 13px; line-height: 1.45; max-height: 360px; overflow: auto; margin: 6px 0 0; }
 .steps li { margin: 6px 0; }
@@ -95,20 +116,20 @@ footer { margin: 60px 0 30px; font-size: 15px; color: var(--faint); text-align: 
 </style>
 </head>
 <body>
-<nav><div class="wrap"><b><i>G</i>othic Cards</b><a href="#make">Make yours</a><a class="hide" href="#example">An example</a><a class="hide" href="#cards">The cards</a><a class="hide" href="#how">How it works</a><a href="https://github.com/h55n/gothic-cards">GitHub</a></div></nav>
+<nav><div class="wrap"><b><i>G</i>othic Git</b><a href="#make">Make yours</a><a class="hide" href="#example">An example</a><a class="hide" href="#cards">The cards</a><a class="hide" href="#how">How it works</a><a href="https://github.com/h55n/gothic-cards">GitHub</a></div></nav>
 
 <div class="wrap">
   <section class="hero">
     <div>
       <h1>An <span>illuminated</span> README, drawn from your GitHub.</h1>
-      <p>Paste your GitHub name. The page reads your work, finds the persona in it, and draws a whole README of cards in ink and watercolor. Every card writes itself in, then its flags fly and its people walk.</p>
+      <p>Paste your GitHub name. Gothic Git reads your work, finds the persona in it, and draws a whole README in ink and watercolor: banners, stats, streaks, trophies, typing words, graphs, skill tiles and a visitor counter, all in one world. Every card writes itself in, then its flags fly and its people walk. Drag the pieces into order, size them and style them your way.</p>
       <div class="ask">
         <input id="who" placeholder="Your GitHub name" autocomplete="off" spellcheck="false" aria-label="GitHub name">
         <button id="go">Draw my README</button>
         <div id="status" role="status"></div>
       </div>
     </div>
-    <img src="gallery/hero.png" alt="A card writing itself in: a minster with twin spires and feast bunting blowing in the wind" width="1680" height="520">
+    <img src="gallery/hero.png" alt="A Gothic Git card writing itself in: a minster with twin spires and feast bunting blowing in the wind" width="1680" height="520">
   </section>
 
   <div id="make">
@@ -126,13 +147,17 @@ footer { margin: 60px 0 30px; font-size: 15px; color: var(--faint); text-align: 
       </div>
 
       <div class="rule"><h2>Your cards</h2></div>
-      <p class="lead">Each card is drawn here by the same Blood code the Action runs, writing itself in as it will on GitHub. Change the words, the pictures and the order; turn any card off.</p>
+      <p class="lead">Every card is drawn here by the same Blood code the Action runs, writing itself in as it will on GitHub. Add the pieces you want, drag them into order, set how wide each one shows, and style the whole page.</p>
+      <div class="style" id="style"></div>
+      <div class="palette" id="palette" aria-label="Add a card"></div>
       <div class="ask"><label class="note">Cards live in <input id="repo" size="28" spellcheck="false"></label><span class="note">your profile repository, as owner/name</span></div>
-      <div id="cardlist"></div>
-      <div class="add"><select id="addkind" aria-label="Kind of card"></select><button class="quiet" id="add">Add a card</button></div>
+      <div class="studio">
+        <div id="cardlist"></div>
+        <aside class="readme-pane"><div class="pane-head"><b>Your README</b><span class="note">as GitHub will show it</span></div><div id="preview"></div></aside>
+      </div>
 
-      <div class="rule"><h2>Counters and plugins</h2></div>
-      <p class="lead">Your figures, streak and year are already drawn by Blood in the cards above, so a README can be all Blood. Only a visitor counter needs a live service, because it has to count each visit as it happens. If you like the usual add-ons too, they come set in parchment, red ink and gold.</p>
+      <div class="rule"><h2>Visitor counter and outside add-ons</h2></div>
+      <p class="lead">Stats, streaks, trophies, typing words, the activity graph and skill tiles are all Gothic Git cards above, drawn by Blood. Only a visitor counter has to run somewhere, because it counts each visit as it happens. The Gothic Git counter is a tiny worker you can put on Cloudflare for free in a few minutes; its numbers are written in the cards' own letters. The outside services are here too, set in parchment, red ink and gold, if you want them.</p>
       <div class="plugins" id="plugins"></div>
 
       <div class="rule"><h2>Put it on GitHub</h2></div>
@@ -183,7 +208,7 @@ footer { margin: 60px 0 30px; font-size: 15px; color: var(--faint); text-align: 
     </div>
   </section>
 
-  <footer>Gothic Cards. Source, Action and credits at <a href="https://github.com/h55n/gothic-cards">h55n/gothic-cards</a>.</footer>
+  <footer>Gothic Git. Source, Action and credits at <a href="https://github.com/h55n/gothic-cards">h55n/gothic-cards</a>.</footer>
 </div>
 
 <script>
@@ -203,10 +228,16 @@ const KINDS = {
   quote: { label: 'Quotation', width: 840, fields: ['text', 'note'] },
   divider: { label: 'Divider', width: 840, fields: ['title'] },
   medallion: { label: 'Medallion', width: 220, fields: ['title', 'scene'] },
+  streak: { label: 'Streak', width: 495, fields: ['stats'] },
+  trophies: { label: 'Trophies', width: 840, fields: ['stats'] },
+  typing: { label: 'Typing words', width: 840, fields: ['text'] },
+  graph: { label: 'Activity graph', width: 840, fields: ['title', 'glass'] },
+  tiles: { label: 'Skill tiles', width: 840, fields: ['title', 'items'] },
   badge: { label: 'Badge', width: 0, fields: ['title', 'text', 'glass'] },
 }
 const PICTURED = new Set(['header', 'banner', 'stats', 'medallion'])
-const LABELS = { title: 'Title', text: 'Words', note: 'Red line at the foot', scene: 'Picture', scene2: 'Picture at the right', side: 'Picture stands at', stats: 'Figures, as Label=value;Label=value', langs: 'Languages', items: 'Items, separated by ;', glass: 'Glass', repo: 'Repository' }
+const LABELS = { title: 'Title', text: 'Words (for typing words, one line each, separated by ;)', note: 'Red line at the foot', scene: 'Picture', scene2: 'Picture at the right', side: 'Picture stands at', stats: 'Figures, as Label=value;Label=value', langs: 'Languages', items: 'Items, separated by ;', glass: 'Glass', repo: 'Repository' }
+const BLURB = { header: 'name and two pictures', banner: 'a building or a room', stats: 'figures beside a picture', pin: 'one repository', langs: 'languages as washes', activity: 'your year in glass', list: 'tools or links', quote: 'a quotation', divider: 'between sections', medallion: 'a round picture', streak: 'current and longest', trophies: 'a shelf of shields', typing: 'words that type', graph: 'the last month', tiles: 'skills as tiles', badge: 'a small label' }
 const MOVES = { rose: 'the rose draws itself', window: 'its colors bloom', portal: 'its colors bloom', chapel: 'its flags fly', spire: 'its flag flies', minster: 'flags and bunting blow' }
 
 /** Eight personas; the words in someone's work choose among them. */
@@ -225,7 +256,9 @@ const $ = id => document.getElementById(id)
 const clean = v => String(v ?? '').replace(/[\r\n]+/g, ' ').replace(/;/g, ',').trim()
 const fmt = n => Number(n).toLocaleString('en-US')
 let facts = {}, repos = [], cards = [], user = '', profile = null, persona = PERSONAS[0], scores = [], honours = [], recent = {}
-const plugins = { visitors: true, stats: false, streak: false, trophies: false, graph: false }
+const plugins = { gothic: true, visitors: false, stats: false, streak: false, trophies: false, graph: false }
+const STYLE = { glass: 'ruby', initial: 'illuminated', frame: 'rule', motion: 'auto', seed: 7 }
+let counterUrl = ''
 
 const worker = new Worker('worker.js')
 const waiting = new Map()
@@ -374,7 +407,11 @@ function defaults(langs) {
   for (const r of known) out.push({ file: `pin-${slug(r.name)}.png`, kind: 'pin', on: true, set: { repo: r.full_name } })
   if (honours.length) out.push({ file: 'divider-honours.png', kind: 'divider', on: true, set: { title: 'Honours' } })
   for (const h of honours) out.push({ file: `honour-${slug(h.title)}.png`, kind: 'medallion', on: true, set: { title: h.title, scene: h.scene } })
-  out.push({ file: 'tools.png', kind: 'list', on: langs.length > 0, set: { title: 'Tools of the trade', items: langs.slice(0, 8).map(l => l[0]).join(';') } })
+  out.splice(1, 0, { file: 'typing.png', kind: 'typing', on: true, set: { text: [clean(profile.bio) || p.motto, ...lately.slice(0, 2).map(r => `Now building ${r.name}`)].join(';') } })
+  out.push({ file: 'streak.png', kind: 'streak', on: true, set: { stats: '' } })
+  out.push({ file: 'graph.png', kind: 'graph', on: true, set: { title: 'The last month', glass: p.glass } })
+  out.push({ file: 'trophies.png', kind: 'trophies', on: true, set: { stats: '' } })
+  out.push({ file: 'tiles.png', kind: 'tiles', on: langs.length > 0, set: { title: 'Tools of the trade', items: langs.slice(0, 10).map(l => l[0]).join(';') } })
   out.push({ file: 'quote.png', kind: 'quote', on: true, set: { text: p.quote, note: name } })
   return out
 }
@@ -382,7 +419,9 @@ function defaults(langs) {
 /** A card's settings as the config writes them. */
 function settings(c, forPreview) {
   const s = { kind: c.kind, ...c.set }
-  if (c.kind === 'activity') {
+  if (c.width) s.width = c.width
+  if (c.height) s.height = c.height
+  if (c.kind === 'activity' || c.kind === 'graph') {
     if (forPreview) {
       // The page sees only recent public events; the Action fills in the whole year.
       const start = new Date(); start.setUTCDate(start.getUTCDate() - 364 - start.getUTCDay())
@@ -392,7 +431,8 @@ function settings(c, forPreview) {
     } else s.days = 'auto'
   }
   if (c.kind === 'langs' && !s.langs) s.langs = '{user_languages}'
-  return Object.entries(s).filter(([, v]) => clean(v) !== '' || v === '').filter(([, v]) => String(v).trim() !== '').map(([k, v]) => `${k} = ${k === 'stats' || k === 'items' || k === 'days' || k === 'langs' ? String(v).replace(/[\r\n]+/g, ' ') : clean(v)}`).join('\n')
+  const style = forPreview ? `glass = ${STYLE.glass}\ninitial = ${STYLE.initial}\nframe = ${STYLE.frame}\nseed = ${STYLE.seed}\n` : ''
+  return style + Object.entries(s).filter(([, v]) => clean(v) !== '' || v === '').filter(([, v]) => String(v).trim() !== '').map(([k, v]) => `${k} = ${k === 'stats' || k === 'items' || k === 'days' || k === 'langs' || (k === 'text' && c.kind === 'typing') ? String(v).replace(/[\r\n]+/g, ' ') : clean(v)}`).join('\n')
 }
 
 function field(c, key, redraw) {
@@ -415,53 +455,120 @@ function field(c, key, redraw) {
 }
 
 const players = new Set()
+const previewCanvas = new Map()   // card -> its canvas in the README pane
+let dragFrom = -1
+const showWidth = c => c.show || KINDS[c.kind].width || 300
+
 function render() {
   const box = $('cardlist')
   box.textContent = ''
   for (const p of players) p.stop()
   players.clear()
+  previewCanvas.clear()
   cards.forEach((c, i) => {
     const el = document.createElement('section')
     el.className = 'card' + (c.on ? '' : ' off')
+    // Drag a card by its grip to put it somewhere else.
+    const grip = document.createElement('span'); grip.className = 'grip'; grip.textContent = '⠿'; grip.title = 'Drag to move'; grip.setAttribute('aria-hidden', 'true')
+    grip.addEventListener('mousedown', () => { el.draggable = true })
+    grip.addEventListener('touchstart', () => { el.draggable = true }, { passive: true })
+    el.addEventListener('dragstart', e => { dragFrom = i; el.classList.add('dragging'); e.dataTransfer && (e.dataTransfer.effectAllowed = 'move') })
+    el.addEventListener('dragend', () => { el.draggable = false; el.classList.remove('dragging') })
+    el.addEventListener('dragover', e => { e.preventDefault(); el.classList.add('over') })
+    el.addEventListener('dragleave', () => el.classList.remove('over'))
+    el.addEventListener('drop', e => {
+      e.preventDefault(); el.classList.remove('over')
+      if (dragFrom < 0 || dragFrom === i) return
+      const [moved] = cards.splice(dragFrom, 1)
+      cards.splice(i, 0, moved)
+      dragFrom = -1
+      render()
+    })
     const head = document.createElement('header')
     const on = document.createElement('input'); on.type = 'checkbox'; on.checked = c.on; on.setAttribute('aria-label', 'Use this card')
-    on.addEventListener('change', () => { c.on = on.checked; el.classList.toggle('off', !c.on); write() })
+    on.addEventListener('change', () => { c.on = on.checked; el.classList.toggle('off', !c.on); layout(); write() })
     const name = document.createElement('span'); name.className = 'name'; name.textContent = KINDS[c.kind].label
     const small = document.createElement('small'); small.textContent = c.file; name.append(small)
     const m = document.createElement('small'); m.className = 'moving'
-    m.textContent = PICTURED.has(c.kind) && c.set.scene && c.set.scene !== 'none' ? `writes itself in; on GitHub ${MOVES[c.set.scene] || 'its people walk'}` : 'writes itself in'
+    m.textContent = c.kind === 'typing' ? 'types each line, then takes it back' : PICTURED.has(c.kind) && c.set.scene && c.set.scene !== 'none' ? `writes itself in; on GitHub ${MOVES[c.set.scene] || 'its people walk'}` : 'writes itself in'
     name.append(m)
-    const up = document.createElement('button'); up.className = 'quiet'; up.textContent = '↑'; up.title = 'Move up'
+    const up = document.createElement('button'); up.className = 'quiet'; up.textContent = '↑'; up.title = 'Move up'; up.setAttribute('aria-label', 'Move up')
     up.addEventListener('click', () => { if (i > 0) { [cards[i - 1], cards[i]] = [cards[i], cards[i - 1]]; render() } })
-    const down = document.createElement('button'); down.className = 'quiet'; down.textContent = '↓'; down.title = 'Move down'
+    const down = document.createElement('button'); down.className = 'quiet'; down.textContent = '↓'; down.title = 'Move down'; down.setAttribute('aria-label', 'Move down')
     down.addEventListener('click', () => { if (i < cards.length - 1) { [cards[i + 1], cards[i]] = [cards[i], cards[i + 1]]; render() } })
     const drop = document.createElement('button'); drop.className = 'quiet'; drop.textContent = 'Remove'
     drop.addEventListener('click', () => { cards.splice(i, 1); render() })
-    head.append(on, name, up, down, drop)
+    head.append(grip, on, name, up, down, drop)
     const body = document.createElement('div'); body.className = 'body'
     const canvas = document.createElement('canvas')
     const fields = document.createElement('div'); fields.className = 'fields'
-    const player = playerFor(canvas)
+    const shown = document.createElement('canvas')
+    previewCanvas.set(c, shown)
+    const player = playerFor([canvas, shown])
     players.add(player)
     let timer = 0
     const redraw = () => { clearTimeout(timer); timer = setTimeout(() => draw(c, player), 300) }
     for (const key of KINDS[c.kind].fields) fields.append(field(c, key, redraw))
-    if (c.kind === 'activity') { const n = document.createElement('div'); n.className = 'note'; n.textContent = 'Here the panes show your recent public pushes. The Action fills in your whole year of contributions.'; fields.append(n) }
+    if (c.kind !== 'badge') fields.append(sizes(c, redraw))
+    if (c.kind === 'activity' || c.kind === 'graph') { const n = document.createElement('div'); n.className = 'note'; n.textContent = 'Here the glass shows your recent public pushes. The Action fills in your whole year of contributions.'; fields.append(n) }
+    if (c.kind === 'streak' || c.kind === 'trophies') { const n = document.createElement('div'); n.className = 'note'; n.textContent = 'Leave the figures empty and the Action fills them in from GitHub every day.'; fields.append(n) }
     body.append(canvas, fields)
     el.append(head, body)
     box.append(el)
     draw(c, player)
   })
+  layout()
   write()
   plug()
 }
 
-/** Plays a card's drawings on its canvas: the pen writing it in, then a rest, again and again while it is on screen. */
-function playerFor(canvas) {
+/** How wide a card shows in the README, and the size it is drawn at. */
+function sizes(c, redraw) {
+  const row = document.createElement('div'); row.className = 'sizes'
+  const l1 = document.createElement('label'); l1.textContent = `Shown ${showWidth(c)} wide`
+  const r = document.createElement('input'); r.type = 'range'; r.min = 120; r.max = 1000; r.step = 5; r.value = showWidth(c); r.setAttribute('aria-label', 'Width in the README')
+  r.addEventListener('input', () => { c.show = +r.value; l1.firstChild.textContent = `Shown ${c.show} wide`; layout(); write() })
+  l1.append(r)
+  const num = (label, key) => {
+    const l = document.createElement('label'); l.textContent = label
+    const n = document.createElement('input'); n.type = 'number'; n.min = 80; n.max = 1600; n.step = 10; n.placeholder = 'auto'; n.value = c[key] || ''
+    n.addEventListener('change', () => { c[key] = n.value ? Math.max(80, Math.min(1600, +n.value)) : 0; redraw(); write() })
+    l.append(n)
+    return l
+  }
+  row.append(l1, num('Card width', 'width'), num('Height', 'height'))
+  return row
+}
+
+/** Lays the README pane out as GitHub will: cards side by side while they fit in 1000 dots, otherwise one a row. */
+function layout() {
+  const pane = $('preview')
+  pane.textContent = ''
+  let row = null, used = 0
+  for (const c of cards) {
+    if (!c.on) continue
+    const cv = previewCanvas.get(c)
+    if (!cv) continue
+    const w = showWidth(c)
+    if (!row || used + w > 1000) { row = document.createElement('div'); row.className = 'row2'; pane.append(row); used = 0 }
+    cv.style.width = `${(w / 1000) * 100}%`
+    row.append(cv)
+    used += w + 10
+  }
+  for (const [k, p] of Object.entries(PLUGINS)) {
+    if (!plugins[k]) continue
+    const d = document.createElement('div'); d.className = 'ext'
+    d.textContent = k === 'gothic' ? `Gothic Git visitor counter${counterUrl ? '' : ' (add your worker address below)'}` : `${p.label}, drawn live by its own service`
+    pane.append(d)
+  }
+}
+
+/** Plays a card's drawings on its canvases: the pen writing it in, then a rest, again and again while it is on screen. */
+function playerFor(canvases) {
   let frames = [], w = 0, h = 0, i = 0, timer = 0, seen = false, stopped = false
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches
-  const ctx = canvas.getContext('2d')
-  const show = k => ctx.putImageData(frames[k], 0, 0)
+  const ctxs = canvases.map(cv => cv.getContext('2d'))
+  const show = k => { for (const ctx of ctxs) ctx.putImageData(frames[k], 0, 0) }
   const tick = () => {
     if (stopped || !frames.length) return
     if (!seen || still) { show(frames.length - 1); return }
@@ -470,11 +577,12 @@ function playerFor(canvas) {
     i = last ? 0 : i + 1
     timer = setTimeout(tick, last ? 2600 : 85)
   }
-  const io = new IntersectionObserver(es => { for (const e of es) { const was = seen; seen = e.isIntersecting; if (seen && !was) { clearTimeout(timer); i = 0; tick() } } })
-  io.observe(canvas)
+  const io = new IntersectionObserver(es => { const was = seen; seen = es.some(e => e.isIntersecting); if (seen && !was) { clearTimeout(timer); i = 0; tick() } })
+  for (const cv of canvases) io.observe(cv)
   return {
     set(px, fw, fh, n) {
-      w = fw; h = fh; canvas.width = w; canvas.height = h
+      w = fw; h = fh
+      for (const cv of canvases) { cv.width = w; cv.height = h }
       frames = []
       for (let k = 0; k < n; k++) frames.push(new ImageData(new Uint8ClampedArray(px.buffer, k * w * h * 4, w * h * 4), w, h))
       clearTimeout(timer); i = 0; show(frames.length - 1); tick()
@@ -495,13 +603,48 @@ function draw(c, player) {
   worker.postMessage({ id, settings: settings(c, true), facts: factLines(), scene, scene2, frames: 12 })
 }
 
+/** The style of the whole page: glass, first letters, frames, motion and the hand. */
+function styleBar() {
+  const box = $('style')
+  box.textContent = ''
+  const pick = (label, key, options) => {
+    const l = document.createElement('label'); l.textContent = label
+    const sel = document.createElement('select')
+    for (const [v, t] of options) { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.append(o) }
+    sel.value = STYLE[key]
+    sel.addEventListener('change', () => { STYLE[key] = key === 'seed' ? +sel.value : sel.value; if (key === 'glass') for (const c of cards) if ('glass' in c.set) c.set.glass = sel.value; render() })
+    l.append(sel)
+    box.append(l)
+  }
+  pick('Glass', 'glass', GLASS.map(g => [g, g[0].toUpperCase() + g.slice(1)]))
+  pick('First letters', 'initial', [['illuminated', 'Illuminated in gold'], ['none', 'Plain red']])
+  pick('Frames', 'frame', [['rule', 'Hand-ruled'], ['none', 'Bare paper']])
+  pick('Motion on GitHub', 'motion', [['auto', 'Write in, then move'], ['write', 'Write in only'], ['none', 'Still']])
+  pick('The hand', 'seed', [[7, 'Steady'], [17, 'Lively'], [31, 'Old']])
+}
+
+/** Buttons that add any kind of card, with a word on what each is for. */
+function palette() {
+  const box = $('palette')
+  box.textContent = ''
+  for (const [k, v] of Object.entries(KINDS)) {
+    const b = document.createElement('button')
+    const t = document.createElement('b'); t.textContent = '+'
+    b.append(t, document.createTextNode(`${v.label}`))
+    b.title = BLURB[k] || ''
+    b.addEventListener('click', () => addCard(k))
+    box.append(b)
+  }
+}
+
 /** The add-ons, in the colors of the cards. */
 const PLUGINS = {
-  visitors: { label: 'Visitor counter', note: 'Counts each visit to your profile.', url: u => `https://komarev.com/ghpvc/?username=${u}&color=7a1418&style=flat-square&label=PILGRIMS` },
-  stats: { label: 'GitHub stats', note: 'Stars, commits, pull requests and issues.', url: u => `https://github-readme-stats.vercel.app/api?username=${u}&show_icons=true&hide_border=false&bg_color=efe6d3&title_color=7a1418&text_color=2a2220&icon_color=b8862b&border_color=cdbfa6` },
-  streak: { label: 'Streak', note: 'Your current and longest streak of contributions.', url: u => `https://streak-stats.demolab.com?user=${u}&background=EFE6D3&border=CDBFA6&stroke=CDBFA6&ring=7A1418&fire=B8862B&currStreakNum=2A2220&sideNums=2A2220&currStreakLabel=7A1418&sideLabels=7A1418&dates=7D6D5D` },
-  trophies: { label: 'Trophies', note: 'A shelf of trophies for stars, commits and followers.', url: u => `https://github-profile-trophy.vercel.app/?username=${u}&theme=flat&no-frame=true&no-bg=true&margin-w=6` },
-  graph: { label: 'Activity graph', note: 'Contributions of the last month as a line.', url: u => `https://github-readme-activity-graph.vercel.app/graph?username=${u}&bg_color=efe6d3&color=7a1418&line=b8862b&point=2a2220&area=true&hide_border=true` },
+  gothic: { label: 'Gothic Git visitor counter', note: 'Counts each visit and writes the number in the cards\' own letters. It runs as a tiny worker on your free Cloudflare account; the steps are in the counter folder of the Gothic Git repository. Paste its address here.', url: u => counterUrl ? `${counterUrl.replace(/\/+$/, '')}/${u}.svg` : '' },
+  visitors: { label: 'Komarev visitor counter', note: 'A visitor counter run by komarev.com, with nothing to set up.', url: u => `https://komarev.com/ghpvc/?username=${u}&color=7a1418&style=flat-square&label=PILGRIMS` },
+  stats: { label: 'GitHub stats service', note: 'Stars, commits, pull requests and issues, from github-readme-stats.', url: u => `https://github-readme-stats.vercel.app/api?username=${u}&show_icons=true&hide_border=false&bg_color=efe6d3&title_color=7a1418&text_color=2a2220&icon_color=b8862b&border_color=cdbfa6` },
+  streak: { label: 'Streak service', note: 'Current and longest streak, from streak-stats.', url: u => `https://streak-stats.demolab.com?user=${u}&background=EFE6D3&border=CDBFA6&stroke=CDBFA6&ring=7A1418&fire=B8862B&currStreakNum=2A2220&sideNums=2A2220&currStreakLabel=7A1418&sideLabels=7A1418&dates=7D6D5D` },
+  trophies: { label: 'Trophy service', note: 'Trophies from github-profile-trophy.', url: u => `https://github-profile-trophy.vercel.app/?username=${u}&theme=flat&no-frame=true&no-bg=true&margin-w=6` },
+  graph: { label: 'Activity graph service', note: 'The last month as a line, from readme-activity-graph.', url: u => `https://github-readme-activity-graph.vercel.app/graph?username=${u}&bg_color=efe6d3&color=7a1418&line=b8862b&point=2a2220&area=true&hide_border=true` },
 }
 function plug() {
   const box = $('plugins')
@@ -510,12 +653,20 @@ function plug() {
     const d = document.createElement('div'); d.className = 'plug'
     const l = document.createElement('label')
     const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = plugins[k]
-    cb.addEventListener('change', () => { plugins[k] = cb.checked; write() })
+    cb.addEventListener('change', () => { plugins[k] = cb.checked; layout(); write() })
     l.append(cb, document.createTextNode(p.label))
-    const img = document.createElement('img'); img.loading = 'lazy'; img.alt = p.label; img.src = p.url(encodeURIComponent(user))
-    img.addEventListener('error', () => { img.replaceWith(Object.assign(document.createElement('p'), { textContent: 'This service did not answer just now; it will draw on your profile.' })) })
     const n = document.createElement('p'); n.textContent = p.note
-    d.append(l, n, img)
+    d.append(l, n)
+    if (k === 'gothic') {
+      const inp = document.createElement('input'); inp.placeholder = 'https://gothic-git-counter.you.workers.dev'; inp.value = counterUrl; inp.setAttribute('aria-label', 'Counter address'); inp.style.width = '100%'
+      inp.addEventListener('input', () => { counterUrl = /^https:\/\/[^\s"<>]+$/.test(inp.value.trim()) ? inp.value.trim() : ''; layout(); write() })
+      d.append(inp)
+      if (counterUrl) { const img = document.createElement('img'); img.alt = p.label; img.src = p.url(encodeURIComponent(user)) + '?add=0'; d.append(img) }
+    } else {
+      const img = document.createElement('img'); img.loading = 'lazy'; img.alt = p.label; img.src = p.url(encodeURIComponent(user))
+      img.addEventListener('error', () => { img.replaceWith(Object.assign(document.createElement('p'), { textContent: 'This service did not answer just now; it will draw on your profile.' })) })
+      d.append(img)
+    }
     box.append(d)
   }
 }
@@ -526,31 +677,28 @@ function write() {
   const url = f => `https://raw.githubusercontent.com/${repo}/gothic-cards/${f}`
   const on = cards.filter(c => c.on)
   const lines = []
-  const alt = x => String(x.set.title || x.set.text || x.set.repo || KINDS[x.kind].label).replace(/\{([^}]+)\}/g, (_, k) => facts[k] ?? k).replace(/["<>&]/g, '')
-  const img = x => `<img src="${url(x.file)}"${KINDS[x.kind].width ? ` width="${KINDS[x.kind].width}"` : ''} alt="${alt(x)}">`
+  const alt = x => String(x.set.title || (x.set.text || '').split(';')[0] || x.set.repo || KINDS[x.kind].label).replace(/\{([^}]+)\}/g, (_, k) => facts[k] ?? k).replace(/["<>&]/g, '')
+  const img = x => `<img src="${url(x.file)}"${showWidth(x) ? ` width="${showWidth(x)}"` : ''} alt="${alt(x)}">`
   const link = (x, inner) => x.kind === 'pin' && x.set.repo ? `<a href="https://github.com/${x.set.repo}">${inner}</a>` : inner
-  for (let i = 0; i < on.length; i++) {
-    const c = on[i], w = KINDS[c.kind].width
-    if (c.kind === 'medallion') {
-      const row = [c]
-      while (on[i + 1] && on[i + 1].kind === 'medallion' && row.length < 4) row.push(on[++i])
-      lines.push(`<p align="center">\n${row.map(x => `  ${img(x)}`).join('\n')}\n</p>`)
-      continue
-    }
-    if (w === 495 && on[i + 1] && KINDS[on[i + 1].kind].width === 495) { lines.push(`<p align="center">\n  ${link(c, img(c))}\n  ${link(on[i + 1], img(on[i + 1]))}\n</p>`); i++; continue }
-    lines.push(`<p align="center">\n  ${link(c, img(c))}\n</p>`)
-  }
+  // Cards sit side by side while they fit in 1000 dots, as the README pane shows them.
+  let row = [], used = 0
+  const flush = () => { if (row.length) lines.push(`<p align="center">\n${row.map(x => `  ${link(x, img(x))}`).join('\n')}\n</p>`); row = []; used = 0 }
+  for (const c of on) { const w = showWidth(c); if (row.length && used + w > 1000) flush(); row.push(c); used += w + 10 }
+  flush()
   const extra = []
-  if (plugins.stats || plugins.streak) extra.push(`<p align="center">\n${plugins.stats ? `  <img height="165" src="${PLUGINS.stats.url(user)}" alt="GitHub stats">\n` : ''}${plugins.streak ? `  <img height="165" src="${PLUGINS.streak.url(user)}" alt="Streak">\n` : ''}</p>`)
+  const live = ['stats', 'streak'].filter(k => plugins[k])
+  if (live.length) extra.push(`<p align="center">\n${live.map(k => `  <img height="165" src="${PLUGINS[k].url(user)}" alt="${PLUGINS[k].label}">`).join('\n')}\n</p>`)
   if (plugins.trophies) extra.push(`<p align="center">\n  <img src="${PLUGINS.trophies.url(user)}" alt="Trophies">\n</p>`)
   if (plugins.graph) extra.push(`<p align="center">\n  <img src="${PLUGINS.graph.url(user)}" alt="Activity graph">\n</p>`)
+  if (plugins.gothic && counterUrl) extra.push(`<p align="center">\n  <img src="${PLUGINS.gothic.url(user)}" alt="Visitors">\n</p>`)
   if (plugins.visitors) extra.push(`<p align="center">\n  <img src="${PLUGINS.visitors.url(user)}" alt="Visitors">\n</p>`)
   lines.push(...extra)
   $('readme').textContent = lines.join('\n\n') + '\n'
-  const conf = ['# Gothic cards. Each [name.png] is one card; the Action fills `auto` and {slots} from GitHub.', `# Persona: ${persona.name}`, 'seed = 7', '']
+  const conf = ['# Gothic Git. Each [name.png] is one card; the Action fills `auto` and {slots} from GitHub.', `# Persona: ${persona.name}`,
+    `seed = ${STYLE.seed}`, `glass = ${STYLE.glass}`, `initial = ${STYLE.initial}`, `frame = ${STYLE.frame}`, `motion = ${STYLE.motion}`, '']
   for (const c of on) conf.push(`[${c.file}]`, settings(c, false), '')
   $('conf').textContent = conf.join('\n')
-  $('flow').textContent = `name: Gothic cards
+  $('flow').textContent = `name: Gothic Git
 on:
   workflow_dispatch:
   schedule:
@@ -571,16 +719,22 @@ jobs:
 `
 }
 
-for (const [k, v] of Object.entries(KINDS)) { const o = document.createElement('option'); o.value = k; o.textContent = v.label; $('addkind').append(o) }
-$('add').addEventListener('click', () => {
-  const kind = $('addkind').value
+/** Adds a card of a kind, with words to start from. */
+function addCard(kind) {
+  if (!user) return
   const n = cards.filter(c => c.kind === kind).length + 1
   const set = { header: { title: '{name}', text: '{description}', scene: persona.scene, scene2: 'rose' }, banner: { title: 'My project', text: 'What it does, in a line.', scene: persona.scene2 }, stats: { title: '{user}', stats: 'Followers={followers};Stars earned={total_stars}', scene: 'rose' },
-    pin: { repo: repos[0]?.full_name || '' }, langs: { title: 'Languages', langs: '{user_languages}' }, activity: { title: 'Contributions', glass: persona.glass }, list: { title: 'Links', items: 'Website;Blog;Mastodon' },
-    quote: { text: persona.quote, note: facts.name || '' }, divider: { title: 'More' }, badge: { title: 'stars', text: '{total_stars}', glass: persona.glass }, medallion: { title: '{user}', scene: 'observatory' } }[kind]
+    pin: { repo: repos[0]?.full_name || '' }, langs: { title: 'Languages', langs: '{user_languages}' }, activity: { title: 'Contributions', glass: STYLE.glass }, list: { title: 'Links', items: 'Website;Blog;Mastodon' },
+    quote: { text: persona.quote, note: facts.name || '' }, divider: { title: 'More' }, badge: { title: 'stars', text: '{total_stars}', glass: STYLE.glass }, medallion: { title: '{user}', scene: 'observatory' },
+    streak: { stats: '' }, trophies: { stats: '' }, typing: { text: `Hello, I'm ${facts.name || user};${persona.motto}` }, graph: { title: 'The last month', glass: STYLE.glass }, tiles: { title: 'Tools of the trade', items: (facts.user_languages || '').split(';').slice(0, 8).map(x => x.split('=')[0]).join(';') } }[kind]
   cards.push({ file: `${kind}-${n}.png`, kind, on: true, set: { ...set } })
   render()
-})
+  const last = $('cardlist').lastElementChild
+  last && last.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' })
+}
+
+palette()
+styleBar()
 $('pick').addEventListener('change', () => {
   persona = PERSONAS.find(p => p.id === $('pick').value) || persona
   showPersona()

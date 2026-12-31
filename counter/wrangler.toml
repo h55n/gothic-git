@@ -1,0 +1,9 @@
+# The Gothic Git visitor counter. Make the KV namespace with `npx wrangler kv namespace create COUNTS` and put
+# the id it prints below, then `npx wrangler deploy`.
+name = "gothic-git-counter"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[[kv_namespaces]]
+binding = "COUNTS"
+id = "PUT-YOUR-KV-NAMESPACE-ID-HERE"

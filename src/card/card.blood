@@ -140,10 +140,19 @@ pub fn expand(key: str, value: str, data: Map<str, str>) -> str {
 
 /// What a card left empty, taken from the repository where it can be.
 pub fn fill_defaults(mut c: CardSpec, data: Map<str, str>) {
-    let titled = c.kind != "divider" && c.kind != "quote" && c.kind != "activity" && c.kind != "langs"
+    let titled = c.kind != "divider" && c.kind != "quote" && c.kind != "activity" && c.kind != "langs" && c.kind != "streak" && c.kind != "trophies" && c.kind != "typing" && c.kind != "graph" && c.kind != "tiles"
     if c.title.is_empty() && titled { c.title = data.lookup("name") ?? (if c.kind == "badge" { "" } else { "Gothic Cards" }) }
     if c.kind == "langs" && c.stats.is_empty() { c.stats = data.lookup("languages") ?? "" }
-    if c.kind == "activity" && c.days.is_empty() { c.days = data.lookup("contributions") ?? "" }
+    if (c.kind == "activity" || c.kind == "graph") && c.days.is_empty() { c.days = data.lookup("contributions") ?? "" }
+    if c.kind == "streak" && c.stats.is_empty() { c.stats = fill("Contributions={contributions_total};Current streak={streak} days;Longest streak={longest_streak} days", data) }
+    if c.kind == "trophies" && c.stats.is_empty() { c.stats = fill("Contributions={contributions_total};Stars={total_stars};Followers={followers};Repositories={repos};Longest streak={longest_streak}", data) }
+    if c.kind == "tiles" && c.stats.is_empty() {
+        let langs = pairs(data.lookup("user_languages") ?? (data.lookup("languages") ?? ""))
+        let names = ""
+        for i in 0..umin(langs.len(), 8) { names.push(if i == 0 { langs[i].0.clone() } else { ";${langs[i].0}" }) }
+        c.stats = names
+    }
+    if c.kind == "typing" && c.text.is_empty() { c.text = fill("{name};{description}", data) }
     if c.kind == "pin" {
         let p = if c.repo.is_empty() { "" } else { "${c.repo}." }
         if !p.is_empty() && data.contains("${p}name") && (c.title.is_empty() || c.title == (data.lookup("name") ?? "")) { c.title = data.lookup("${p}name") ?? c.title.clone() }
@@ -175,6 +184,11 @@ fn CardSpec.size(c: CardSpec) -> (u64, u64) {
         "activity" => (840, 200)
         "quote" => (840, 200)
         "list" => (495, 170)
+        "streak" => (495, 195)
+        "trophies" => (840, 190)
+        "typing" => (840, 70)
+        "graph" => (840, 240)
+        "tiles" => (840, 200)
         _ => (840, 260)
     }
     (if c.width > 0 { umin(umax(c.width, 120), 1600) } else { w }, if c.height > 0 { umin(umax(c.height, 80), 1200) } else { h })
@@ -479,7 +493,7 @@ pub fn card_parts(c: CardSpec, m: Moment, stage: Stage) -> (Vec<V3>, u64, Box, S
     let ink = Script { quads: [], illum: c.initial != "none" }
     let margin = min(fw, fh) * 0.075
     let has_scene = c.scene != "none"
-    let other = c.kind == "header" || c.kind == "divider" || c.kind == "badge" || c.kind == "pin" || c.kind == "langs" || c.kind == "activity" || c.kind == "quote" || c.kind == "list"
+    let other = c.kind == "header" || c.kind == "divider" || c.kind == "badge" || c.kind == "pin" || c.kind == "langs" || c.kind == "activity" || c.kind == "quote" || c.kind == "list" || c.kind == "streak" || c.kind == "trophies" || c.kind == "typing" || c.kind == "graph" || c.kind == "tiles"
     if c.kind == "header" { pic_box = draw_header(c, m, stage, mut px, mut ink, w, fw, fh) }
     if c.kind == "divider" { draw_divider(c, mut ink, fw, fh) }
     if c.kind == "badge" { draw_badge(c, mut px, mut ink, w, fw, fh) }
@@ -488,6 +502,11 @@ pub fn card_parts(c: CardSpec, m: Moment, stage: Stage) -> (Vec<V3>, u64, Box, S
     if c.kind == "activity" { draw_activity(c, mut px, mut ink, w, fw, fh) }
     if c.kind == "quote" { draw_quote(c, mut ink, fw, fh) }
     if c.kind == "list" { draw_list(c, mut ink, fw, fh) }
+    if c.kind == "streak" { draw_streak(c, mut px, mut ink, w, fw, fh) }
+    if c.kind == "trophies" { draw_trophies(c, mut px, mut ink, w, fw, fh) }
+    if c.kind == "typing" { draw_typing(c, mut ink, fw, fh) }
+    if c.kind == "graph" { draw_graph(c, mut px, mut ink, w, fw, fh) }
+    if c.kind == "tiles" { draw_tiles(c, mut px, mut ink, w, fw, fh) }
     if other {
     } else if c.kind == "medallion" {
         // A square: the picture fills it, the title runs along the foot.
@@ -668,6 +687,7 @@ pub fn story_frame(before: Vec<V3>, full: Vec<V3>, w: u64, b: Box, mode: str, p:
 /// its flags and bunting blow, for a loop before the card writes itself in again.
 pub fn card_moving(c: CardSpec) -> Vec<u8> needs { std.tasks.Tasks } fails { image.Error } {
     let mode = motion_of(c)
+    if c.kind == "typing" { return typing_moving(c)? }
     let lively = mode == "wind" || mode == "people"
     let stage = if lively { match make(c.scene) { .Some(room) => crew(c.scene, room), .None => Stage.new(1) } } else { Stage.new(1) }
     let n = c.frames
@@ -693,6 +713,40 @@ pub fn card_moving(c: CardSpec) -> Vec<u8> needs { std.tasks.Tasks } fails { ima
         }
     }
     a.finish()
+}
+
+/// Words that type themselves, one line after another: each line typed letter by letter with its caret, held a
+/// moment, then taken back again before the next.
+fn typing_moving(c: CardSpec) -> Vec<u8> needs { std.tasks.Tasks } fails { image.Error } {
+    let lines = typing_lines(c.text)
+    let typing: u64 = 14
+    let back: u64 = 5
+    let (sw, sh) = c.size()
+    let a = Apng.start((sw * 2).to_u32(), (sh * 2).to_u32(), (lines.len() * (typing + back)).to_u32())
+    for line in lines {
+        let one = CardSpec { text: line.clone(), ..c.clone() }
+        let (px, w, _, ink, text_end) = card_parts(one, Moment {}, Stage.new(1))
+        for i in 0..typing + back {
+            let p = if i < typing { f(i + 1) / f(typing) } else { 1.0 - f(i - typing + 1) / f(back) }
+            let fr = px.clone()
+            let part = ink.typed(p, text_end)
+            part.over(mut fr, w, 0.08)
+            a.add(rgba(fr, w), if i == typing - 1 { 22 } else if i == typing + back - 1 { 4 } else { 1 }, 12)?
+        }
+    }
+    a.finish()
+}
+
+/// The writing laid down evenly up to `p`; the caret, the last stroke of the writing, shows once the line is typed.
+fn Script.typed(sc: Script, p: f32, text_end: u64) -> Script {
+    let out = Script { quads: [], glazes: sc.glazes.clone(), illum: sc.illum }
+    if text_end == 0 { return out }
+    let body = text_end - 1
+    let n = (sat(p) * f(body)).to_u64()
+    for i in 0..n { out.quads.push(sc.quads[i]) }
+    if p >= 1.0 { out.quads.push(sc.quads[body]) }
+    for i in text_end..sc.quads.len() { out.quads.push(sc.quads[i]) }
+    out
 }
 
 /// A picture of a room alone, as how much it darkens the bare paper at each dot, for the card builder page to lay into

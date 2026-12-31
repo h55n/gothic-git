@@ -52,6 +52,33 @@ pub fn main() -> u8 fails { std.sys.IoError, image.Error, std.Malformed } {
             say("card OUT.png [--from FILE] [--data FILE] [key=value ...]\n")?
             return 2
         }
+        // card --glyphs OUT.json: every letter, written once by the pen at 10 dots a grid unit, as polygons, for the
+        // visitor counter's worker to set any number and word in the cards' own hand.
+        if args[0] == "--glyphs" && args.len() >= 2 {
+            let chars = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ .,:;!?'-+#@/&()"
+            let out = "{\"size\":10,\"glyphs\":{"
+            let first = true
+            let i: u64 = 0
+            while i < chars.len() {
+                let j = city.next_letter(chars, i)
+                let ch = chars[i..j]
+                let sc = city.Script { quads: [] }
+                let adv = sc.write(ch, 0.0, 0.0, 10.0, city.Nib { wide: 13.5, hair: 1.2 }, 7) 
+                let polys = ""
+                for k in 0..sc.quads.len() {
+                    let q = sc.quads[k]
+                    polys.push("${if k == 0 { "" } else { "," }}[${q.a.x},${q.a.y},${q.b.x},${q.b.y},${q.c.x},${q.c.y},${q.d.x},${q.d.y}]")
+                }
+                let key = if ch == "\"" { "\\\"" } else if ch == "\\" { "\\\\" } else { ch.clone() }
+                out.push("${if first { "" } else { "," }}\"$key\":{\"w\":$adv,\"p\":[$polys]}")
+                first = false
+                i = j
+            }
+            out.push("}}")
+            std.sys.Fs.write(args[1], std.bytes.of_str(out))?
+            say("${args[1]}: written\n")?
+            return 0
+        }
         // card --tracks SCENE: how long each of a room's people takes to come round, in beats.
         if args[0] == "--tracks" && args.len() >= 2 {
             let .Some(room) = city.make(args[1]) else { return 2 }
