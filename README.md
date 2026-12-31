@@ -1,6 +1,6 @@
 <p align="center"><img src="examples/readme/hero.png" width="840" alt="Gothic Git: moving cards for your GitHub README, drawn in ink and watercolor by Blood code"></p>
 
-<p align="center"><b><a href="https://h55n.github.io/gothic-cards/">Make yours</a></b> · <a href="#put-a-card-in-your-readme">Put a card in</a> · <a href="#the-cards">The cards</a> · <a href="#all-in-one-world">All in one world</a> · <a href="#a-visitor-counter-of-our-own">Visitor counter</a> · <a href="#how-it-is-made">How it is made</a></p>
+<p align="center"><b><a href="https://h55n.github.io/gothic-git/">Make yours</a></b> · <a href="#put-a-card-in-your-readme">Put a card in</a> · <a href="#the-cards">The cards</a> · <a href="#all-in-one-world">All in one world</a> · <a href="#a-visitor-counter-of-our-own">Visitor counter</a> · <a href="#how-it-is-made">How it is made</a></p>
 
 # Gothic Git
 
@@ -20,7 +20,7 @@ Every line, wash and letter is drawn by code written in [Blood](https://github.c
 A profile README is the README of the repository named after you: `YOU/YOU`. GitHub shows it at the top of your profile page. The cards work there the same way as in any other repository:
 
 1. Make the repository `YOU/YOU` if you don't have it yet, and tick "Add a README file".
-2. Add `.github/gothic-card.conf` with your cards, and `.github/workflows/gothic-card.yml` with the workflow below. The [site](https://h55n.github.io/gothic-cards/) writes both for you.
+2. Add `.github/gothic-card.conf` with your cards, and `.github/workflows/gothic-card.yml` with the workflow below. The [site](https://h55n.github.io/gothic-git/) writes both for you.
 3. Run the workflow once from the repository's Actions tab. It draws every card onto a branch of that repository named `gothic-cards`, and redraws them every day so your figures stay fresh.
 4. Put the cards in your `README.md`, each as an image from that branch:
 
@@ -37,7 +37,7 @@ On a profile, `auto` and the `{slots}` fill in from you: your followers, your pu
 
 ## Make a whole README
 
-Open the site at **[h55n.github.io/gothic-cards](https://h55n.github.io/gothic-cards/)** (its source is in [`docs/`](docs/)), type your GitHub name, and it lays out a whole profile README for you: a header with your name, your figures, your languages, a year of contributions in stained glass, your best repositories pinned, and a list of your tools. Turn any card off, move it, change its words or its picture, or add more. Every preview is drawn by the same Blood code, compiled to WebAssembly and run in your browser. Then copy three files: the README, the cards' config, and the workflow that draws them with your real figures every day.
+Open the site at **[h55n.github.io/gothic-git](https://h55n.github.io/gothic-git/)** (its source is in [`docs/`](docs/)), type your GitHub name, and it lays out a whole profile README for you: a header with your name, your figures, your languages, a year of contributions in stained glass, your best repositories pinned, and a list of your tools. Turn any card off, move it, change its words or its picture, or add more. Every preview is drawn by the same Blood code, compiled to WebAssembly and run in your browser. Then copy three files: the README, the cards' config, and the workflow that draws them with your real figures every day.
 
 The site reads your public profile, repositories and recent events, finds the persona in your work (the Archivist, the Cartographer, the Artificer, the Mason, the Scribe, the Merchant, the Gardener or the Bard), and picks pictures, glass and words to suit it, with medallions for your honours and the usual counters set in parchment and red ink. To run it yourself, build it with `./builder/build.sh` and serve the `docs` folder with any static web server.
 
@@ -133,7 +133,7 @@ The card is drawn by a GitHub Action and committed to a branch of its own, `goth
        runs-on: ubuntu-latest
        steps:
          - uses: actions/checkout@v4
-         - uses: h55n/gothic-cards@main
+         - uses: h55n/gothic-git@main
            with:
              kind: stats
              scene: library
@@ -253,7 +253,7 @@ A counter is the one piece that cannot be a picture made ahead of time: it has t
 
 To run one, with a free Cloudflare account, press the button and follow its steps. It copies the folder, makes the database and deploys the worker:
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/h55n/gothic-cards/tree/main/counter)
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/h55n/gothic-git/tree/main/counter)
 
 Or from a terminal, with Wrangler 4.45 or newer, which makes the database by itself the first time:
 

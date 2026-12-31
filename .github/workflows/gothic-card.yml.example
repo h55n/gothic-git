@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: OWNER/gothic-cards@v1
+      - uses: h55n/gothic-git@main
         with:
           kind: banner
           scene: cathedral
