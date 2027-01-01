@@ -17,29 +17,68 @@ Every line, wash and letter is drawn by code written in [Blood](https://github.c
 
 ## On your GitHub profile
 
-A profile README is the README of the repository named after you: `YOU/YOU`. GitHub shows it at the top of your profile page. The cards work there the same way as in any other repository:
+A profile README is the README of the repository named after you: `YOU/YOU`. GitHub shows it at the top of your profile page.
 
-1. Make the repository `YOU/YOU` if you don't have it yet, and tick "Add a README file".
-2. Add `.github/gothic-card.conf` with your cards, and `.github/workflows/gothic-card.yml` with the workflow below. The [site](https://h55n.github.io/gothic-git/) writes both for you.
-3. Run the workflow once from the repository's Actions tab. It draws every card onto a branch of that repository named `gothic-cards`, and redraws them every day so your figures stay fresh.
-4. Put the cards in your `README.md`, each as an image from that branch:
+**One tap:** open the [site](https://h55n.github.io/gothic-git/), type your name, pick a layout, and press **Apply to my README**. GitHub opens a new file, `.github/workflows/gothic-git.yml`, already filled in; press **Commit changes**. That one file holds every card's settings. It draws the cards onto a branch named `gothic-cards`, lays them into your `README.md` between two hidden markers, and does it again every day so your figures stay fresh. Whatever you already wrote in your README stays, under the cards; move the markers and the cards move with them:
 
-   ```markdown
-   <p align="center">
-     <img src="https://raw.githubusercontent.com/YOU/YOU/gothic-cards/header.png" width="1000" alt="YOU">
-   </p>
-   ```
+```markdown
+<!-- gothic-git:start -->
+<!-- gothic-git:end -->
+```
 
-On a profile, `auto` and the `{slots}` fill in from you: your followers, your public repositories, the stars across them, your languages, and your last year of contributions.
+**By hand**, the same workflow looks like this:
+
+```yaml
+name: Gothic Git
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 3 * * *"
+  push:
+    paths: [".github/workflows/gothic-git.yml"]
+permissions:
+  contents: write
+jobs:
+  draw:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: h55n/gothic-git@main
+        with:
+          readme: README.md          # leave out to draw the cards without touching the README
+          settings: |
+            [header.png]
+            kind = header
+            title = {name}
+            text = {description}
+
+            [streak.png]
+            kind = streak
+
+            [languages.png]
+            kind = langs
+            show = 495               # how wide it shows in the README; cards sit side by side while they fit in 1000
+```
+
+On a profile, `auto` and the `{slots}` fill in from you, from GitHub's own figures: your followers, your public repositories, the stars on your own repositories, your languages, and your last year of contributions with your current and longest streak.
 
 
 <p align="center"><img src="examples/readme/d-site.png" width="840" alt="Make a whole README"></p>
 
 ## Make a whole README
 
-Open the site at **[h55n.github.io/gothic-git](https://h55n.github.io/gothic-git/)** (its source is in [`docs/`](docs/)), type your GitHub name, and it lays out a whole profile README for you: a header with your name, your figures, your languages, a year of contributions in stained glass, your best repositories pinned, and a list of your tools. Turn any card off, move it, change its words or its picture, or add more. Every preview is drawn by the same Blood code, compiled to WebAssembly and run in your browser. Then copy three files: the README, the cards' config, and the workflow that draws them with your real figures every day.
+Open the site at **[h55n.github.io/gothic-git](https://h55n.github.io/gothic-git/)** (its source is in [`docs/`](docs/)) and type your GitHub name. It reads your profile, every one of your repositories and your contribution calendar, and lays out a whole README in the first of four layouts:
 
-The site reads your public profile, repositories and recent events, finds the persona in your work (the Archivist, the Cartographer, the Artificer, the Mason, the Scribe, the Merchant, the Gardener or the Bard), and picks pictures, glass and words to suit it, with medallions for your honours and the usual counters set in parchment and red ink. To run it yourself, build it with `./builder/build.sh` and serve the `docs` folder with any static web server.
+| Layout | What it holds |
+| --- | --- |
+| The Cathedral | Everything, in order: your name, words that type, your ledger and streak, your year in glass, your figures and languages, what you are building, trophies, the last month, your tools, your honours and a quotation |
+| The Chapel | Short and quiet: a header, words that type, your streak and languages, and two projects |
+| The Scriptorium | For the numbers: ledger, figures, streak, languages, the year, the last month and trophies |
+| The Workshop | For the work: what you are building now, what you are known for, your tools, streak and languages |
+
+The README on the right of the page is the editor: drag a card to move it, pull its right edge to size it (it snaps to widths that pair and stack neatly), and click it to change its words or picture. Add any of the sixteen kinds of card, and set the glass, first letters, frames and motion for the whole page. Every preview is drawn by the same Blood code, compiled to WebAssembly and run in your browser. Then press **Apply to my README**.
+
+The site finds the persona in your work (the Archivist, the Cartographer, the Artificer, the Mason, the Scribe, the Merchant, the Gardener or the Bard) and picks pictures, glass and words to suit it, with medallions for your honours. It reads the contribution calendar through the public service at github-contributions-api.jogruber.de, because a web page cannot read GitHub's calendar itself; on your profile, the Action reads GitHub's own figures. To run the site yourself, build it with `./builder/build.sh` and serve the `docs` folder with any static web server.
 
 
 <p align="center"><img src="examples/readme/d-moving.png" width="840" alt="Moving cards"></p>
@@ -191,7 +230,7 @@ In the Action, `auto` fills a setting with the usual facts, and `{slot}` puts on
 
 ### Settings
 
-Give them as inputs of the Action, or as `key = value` lines in `.github/gothic-card.conf`. Inputs win over the file.
+Give them as inputs of the Action, or as `key = value` lines in `.github/gothic-card.conf`. Inputs win over the file. Or write the same lines right in the workflow, under `settings: |`, as the site does. Two more inputs go with a profile: `readme: README.md` lays the cards into that README between its markers, and a card's `show = 495` sets how wide it shows there.
 
 | Setting | What it does | Default |
 | --- | --- | --- |

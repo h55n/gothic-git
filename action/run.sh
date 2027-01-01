@@ -4,6 +4,13 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+# Settings written right in the workflow, under `settings: |`, take the place of a config file.
+if [ -n "${CARD_SETTINGS:-}" ]; then
+    CARD_CONFIG="$(mktemp -d)/gothic-card.conf"
+    printf '%s\n' "$CARD_SETTINGS" > "$CARD_CONFIG"
+    export CARD_CONFIG
+fi
+
 ver=0.0.26
 blood="$HOME/.blood/bin/blood"
 if ! "$blood" --version 2>/dev/null | grep -q "blood $ver"; then
@@ -61,7 +68,8 @@ if [ -n "$repo" ] && command -v gh >/dev/null && [ -n "${GH_TOKEN:-}" ]; then
         for page in 1 2 3; do
             gh api "users/$owner/repos?per_page=100&page=$page" 2>/dev/null >> "$all_repos" || true
         done
-        fact total_stars "$(jq -s 'add // [] | map(.stargazers_count) | add // 0' "$all_repos")"
+        # Stars on their own repositories, as GitHub counts them on a profile; forks of others' work are left out.
+        fact total_stars "$(jq -s 'add // [] | map(select(.fork | not) | .stargazers_count) | add // 0' "$all_repos")"
         # Languages across their own repositories, weighed by size, for a profile's languages card.
         fact user_languages "$(jq -rs 'add // [] | map(select(.fork | not) | select(.language != null)) | group_by(.language) | map({k: .[0].language, v: (map(.size + 1) | add)}) | sort_by(-.v) | map("\(.k)=\(.v)") | join(";")' "$all_repos")"
         rm -f "$all_repos"
@@ -119,9 +127,12 @@ else
     cp "$stage/$(basename "$out")" "$out"
     dest="$out"
 fi
+# The facts and settings stay for the step that writes the cards into the README.
+[ -n "${CARD_FACTS:-}" ] && cp "$data" "$CARD_FACTS"
 rm -f "$data"
 if [ -n "${GITHUB_OUTPUT:-}" ]; then
     echo "path=$dest" >> "$GITHUB_OUTPUT"
+    echo "config=${CARD_CONFIG:-}" >> "$GITHUB_OUTPUT"
     echo "stage=$stage" >> "$GITHUB_OUTPUT"
 fi
 echo "Drew $(ls "$stage" | tr '\n' ' ')"

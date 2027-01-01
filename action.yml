@@ -6,6 +6,12 @@ branding:
   color: red
 
 inputs:
+  settings:
+    description: The cards' settings written right here, as the lines of a config file. Used in place of `config` when given.
+    default: ''
+  readme:
+    description: A README to put the cards in, such as README.md. They go between <!-- gothic-git:start --> and <!-- gothic-git:end -->, or at the top when those are missing; the rest of the README stays as it is.
+    default: ''
   config:
     description: A file of `key = value` lines with the card's settings. Inputs below override it.
     default: .github/gothic-card.conf
@@ -94,6 +100,8 @@ runs:
       working-directory: ${{ github.action_path }}
       env:
         GH_TOKEN: ${{ inputs.github_token }}
+        CARD_SETTINGS: ${{ inputs.settings }}
+        CARD_FACTS: ${{ runner.temp }}/gothic-facts.txt
         CARD_CONFIG: ${{ github.workspace }}/${{ inputs.config }}
         CARD_OUT: ${{ github.workspace }}/${{ inputs.out }}
         CARD_DIR: ${{ github.workspace }}/${{ inputs.dir }}
@@ -125,3 +133,13 @@ runs:
         CARD_STAGE: ${{ runner.temp }}/gothic-cards
         CARD_BRANCH: ${{ inputs.branch }}
       run: ${{ github.action_path }}/action/publish.sh
+
+    - name: Put the cards in the README
+      if: inputs.readme != '' && inputs.branch != ''
+      shell: bash
+      env:
+        CARD_CONFIG: ${{ steps.draw.outputs.config }}
+        CARD_FACTS: ${{ runner.temp }}/gothic-facts.txt
+        CARD_BRANCH: ${{ inputs.branch }}
+        CARD_README: ${{ github.workspace }}/${{ inputs.readme }}
+      run: ${{ github.action_path }}/action/readme.sh
