@@ -368,9 +368,12 @@ pub fn draw_activity(c: CardSpec, mut px: Vec<V3>, mut ink: Script, w: u64, fw: 
         glaze_box(mut px, w, px0 + 1.0, py0 + 1.0, px0 + cell - 1.0, py0 + cell - 1.0, glass_color(c.glass, level), 0.95, c.seed + i.to_u32())
         // While the card plays, the sun crosses the window from the old weeks to the new, lighting each pane it
         // passes, the busy ones most.
-        if c.phase >= 0.0 && level > 0 {
+        if c.phase >= 0.0 {
             let sun = c.phase * (f(weeks) + 12.0) - 6.0
-            light_box(mut px, w, px0 + 1.0, py0 + 1.0, px0 + cell - 1.0, py0 + cell - 1.0, 0.0, 0.0, (0.55 + 0.1 * f(level)) * bump((f(wk) - sun) / 3.5))
+            let b = bump((f(wk) - sun) / 3.5)
+            // Clear panes take a wash of gold light; colored ones brighten, the busy ones most.
+            if level == 0 { if b > 0.02 { glaze_box(mut px, w, px0 + 1.0, py0 + 1.0, px0 + cell - 1.0, py0 + cell - 1.0, v3(0.97, 0.82, 0.45), 0.55 * b, c.seed + i.to_u32()) } }
+            else { light_box(mut px, w, px0 + 1.0, py0 + 1.0, px0 + cell - 1.0, py0 + cell - 1.0, 0.0, 0.0, (0.55 + 0.1 * f(level)) * b) }
         }
     }
     // Below the window: the count in red at the left, and the five strengths of glass at the right.

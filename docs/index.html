@@ -650,7 +650,7 @@ function layoutsBar() {
     b.addEventListener('click', () => { layoutId = l.id; cards = defaults(langsOf()); layoutsBar(); render() })
     box.append(b)
   }
-  const ver = $('version'); if (ver) ver.textContent = `Version ${vary} of your ${l0().name}`
+  const ver = $('version'); if (ver) ver.textContent = `Version ${vary} of ${l0().name}`
 }
 const l0 = () => LAYOUTS.find(x => x.id === layoutId) || LAYOUTS[0]
 const langsOf = () => (facts.user_languages || '').split(';').filter(Boolean).map(s => s.split('='))
