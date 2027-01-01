@@ -108,6 +108,7 @@ Only what moves is drawn again. The stone, the glass and the paving keep the str
 | --- | --- |
 | ![The minster writing itself in, then its masons, hauler, monk and carter at work](examples/moving/banner-minster.png) | ![Rose window drawing itself](examples/moving/banner-rose.png) |
 | ![Moving stats card with the library](examples/moving/stats-library.png) | ![The chapel with its monk, gardener and mason](examples/moving/banner-chapel.png) |
+| ![Pilgrims crossing before the portal](examples/moving/stats-portal.png) | ![A carter going round the spire while a mason works](examples/moving/medallion-spire.png) |
 
 A moving room of the city takes the Action a few minutes to draw; the minster, chapel, spire and portal about two. Set `motion = none` for a still card, `motion = write` for a card that only writes itself in, or fewer `frames` for a smaller file. On the site every preview does the same: it writes itself in, then its people go about their work.
 
