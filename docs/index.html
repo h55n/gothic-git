@@ -868,7 +868,7 @@ function fitPreview() {
   const pane = $('preview'), box = pane.parentNode
   if (!pane || !box) return
   pane.classList.toggle('fit', fitView)
-  if (!fitView) { pane.style.columnCount = ''; return }
+  if (!fitView) { pane.style.columnCount = ''; pane.style.maxWidth = ''; pane.style.margin = ''; return }
   const P = box.clientWidth - 28
   const room = box.clientHeight - (box.querySelector('.pane-head')?.offsetHeight || 40) - 40
   // How tall the README is at full width, from each row's widest card.
@@ -884,9 +884,16 @@ function fitPreview() {
     H += h + 8
   }
   for (const e of pane.querySelectorAll('.ext-img, .ext')) H += 40
-  let n = 1
-  while (n < 4 && H / (n * n) > room) n++
-  pane.style.columnCount = n > 1 ? String(n) : ''
+  // With n columns at a fraction f of the pane's width, each column is H * f / n² tall. Pick the n that leaves
+  // the cards widest while all of it fits.
+  let best = 1, bestF = 1, bestW = 0
+  for (let n = 1; n <= 4; n++) {
+    const f = Math.min(1, 0.97 * room * n * n / H)
+    if (f * P / n > bestW) { best = n; bestF = f; bestW = f * P / n }
+  }
+  pane.style.columnCount = best > 1 ? String(best) : ''
+  pane.style.maxWidth = bestF < 1 ? `${Math.round(bestF * 100)}%` : ''
+  pane.style.margin = bestF < 1 ? '0 auto' : ''
 }
 const scheduleFit = () => { clearTimeout(fitTimer); fitTimer = setTimeout(fitPreview, 60) }
 for (const [id, fit] of [['view-fit', true], ['view-real', false]]) $(id).addEventListener('click', () => {
