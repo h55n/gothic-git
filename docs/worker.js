@@ -64,9 +64,17 @@ onmessage = async ({ data: job }) => {
       }
       ink.blood_free(bo, 16)
     }
+    // A card with a movement of its own: one loop of it, for the page to play once the card has written itself in.
+    let play = null
+    if (ok && job.play) {
+      const n = 16, one = w * h * 4 * n, pp = ink.blood_alloc(one, 16) >>> 0
+      if (ink.gc_draw_play(s[0], s[1], d[0], d[1], pp, one, n)) play = new Uint8ClampedArray(ink.memory.buffer, pp, one).slice()
+      ink.blood_free(pp, one)
+    }
     for (const [at, , n] of [s, d, l1, l2]) ink.blood_free(at, n)
     if (!ok) throw new Error('The card could not be drawn')
-    postMessage({ id: job.id, w, h, frames, px, box, bare }, bare ? [px.buffer, bare.buffer] : [px.buffer])
+    const give = [px.buffer]; if (bare) give.push(bare.buffer); if (play) give.push(play.buffer)
+    postMessage({ id: job.id, w, h, frames, px, box, bare, play }, give)
   } catch (e) {
     postMessage({ id: job.id, error: String(e && e.message || e) })
   }

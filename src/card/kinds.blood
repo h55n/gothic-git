@@ -292,6 +292,8 @@ pub fn draw_langs(c: CardSpec, mut px: Vec<V3>, mut ink: Script, w: u64, fw: f32
         glaze_box(mut px, w, at, by0, at + ww, by1, language_paint(langs[i].0, i), 0.95, c.seed + i.to_u32())
         at += ww
     }
+    // While the card plays, a band of light passes along the washes.
+    if c.phase >= 0.0 { light_box(mut px, w, x0, by0, x0 + room, by1, x0 + room * (c.phase * 1.4 - 0.2), room * 0.08, 0.8) }
     let nib = Nib { wide: 1.6, hair: 1.0, strong: 0.8 }
     ink.rule(v2(x0 - 2.0, by0 - 1.5), v2(x0 + room + 2.0, by0 - 1.5), nib, c.seed + 60)
     ink.rule(v2(x0 - 2.0, by1 + 1.5), v2(x0 + room + 2.0, by1 + 1.5), nib, c.seed + 61)
@@ -364,6 +366,12 @@ pub fn draw_activity(c: CardSpec, mut px: Vec<V3>, mut ink: Script, w: u64, fw: 
         let px0 = gx0 + f(wk) * cell
         let py0 = gtop + f(dy) * cell
         glaze_box(mut px, w, px0 + 1.0, py0 + 1.0, px0 + cell - 1.0, py0 + cell - 1.0, glass_color(c.glass, level), 0.95, c.seed + i.to_u32())
+        // While the card plays, the sun crosses the window from the old weeks to the new, lighting each pane it
+        // passes, the busy ones most.
+        if c.phase >= 0.0 && level > 0 {
+            let sun = c.phase * (f(weeks) + 12.0) - 6.0
+            light_box(mut px, w, px0 + 1.0, py0 + 1.0, px0 + cell - 1.0, py0 + cell - 1.0, 0.0, 0.0, (0.55 + 0.1 * f(level)) * bump((f(wk) - sun) / 3.5))
+        }
     }
     // Below the window: the count in red at the left, and the five strengths of glass at the right.
     let fy = gtop + cell * 7.0 + small * 13.0

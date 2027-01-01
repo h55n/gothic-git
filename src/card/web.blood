@@ -146,3 +146,30 @@ pub fn scene_box(settings: [u8], data: [u8], mut out: [u8]) -> u32 {
     }
     got
 }
+
+/// Draws a card's own movement once it has written itself in, `frames` drawings of one loop, each as large as
+/// `gc_size` says: the sun across the year's glass, a lozenge along the month, light over the languages, the tiles
+/// and the shields, the streak's flame. Returns 1 when it drew.
+@export("gc_draw_play")
+pub fn draw_play(settings: [u8], data: [u8], mut out: [u8], frames: u32) -> u32 {
+    let c = spec_of(settings, data)
+    let n = city.umax(frames.to_u64(), 1)
+    let done = false
+    provide { std.tasks.PoolTasks } {
+        for k in 0..n {
+            let (px, _, _) = city.card_at(city.CardSpec { phase: f32_of(k) / f32_of(n), ..c.clone() }, city.Moment {}, city.Stage.new(1))
+            let size = px.len() * 4
+            if size * n != out.len() { return 0 }
+            for i in 0..px.len() {
+                let q = px[i]
+                let o = k * size + i * 4
+                out[o] = (city.to_screen(q.x) * 255.0 + 0.5).to_u8()
+                out[o + 1] = (city.to_screen(q.y) * 255.0 + 0.5).to_u8()
+                out[o + 2] = (city.to_screen(q.z) * 255.0 + 0.5).to_u8()
+                out[o + 3] = 255
+            }
+        }
+        done = true
+    }
+    if done { 1 } else { 0 }
+}

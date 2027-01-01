@@ -100,6 +100,7 @@ Every card moves, as animated PNG, which GitHub shows moving in a README. First 
 - **The spire**: a carter carries his sack round the tower while a mason works by the door, and doves circle the spire.
 - **The portal**: pilgrims cross before the great doors with flowers and baskets, and one kneels at them.
 - **A room of the city**: its flags fly, its water runs, its wheels turn, the people at work go about their business, and the walkers cross the room on their rounds.
+- **The stat cards** each have a movement of their own once written in: the sun crosses the year's stained glass, a red lozenge rides the month's line and lights each day, light passes along the languages, the skill tiles catch the light in turn, light runs along the trophy shields, and the streak's flame flickers.
 - **The rose window** draws itself, the finished glass spreading round over its sketch like a clock's hand, and **the pointed window** blooms up from the ground.
 
 Only what moves is drawn again. The stone, the glass and the paving keep the strokes of the first drawing, so the buildings stand still while the people work, and a moving card stays a few megabytes at most.
@@ -110,7 +111,7 @@ Only what moves is drawn again. The stone, the glass and the paving keep the str
 | ![Moving stats card with the library](examples/moving/stats-library.png) | ![The chapel with its monk, gardener and mason](examples/moving/banner-chapel.png) |
 | ![Pilgrims crossing before the portal](examples/moving/stats-portal.png) | ![A carter going round the spire while a mason works](examples/moving/medallion-spire.png) |
 
-A moving room of the city takes the Action a few minutes to draw; the minster, chapel, spire and portal about two. Set `motion = none` for a still card, `motion = write` for a card that only writes itself in, or fewer `frames` for a smaller file. On the site every preview does the same: it writes itself in, then its people go about their work.
+A moving room of the city takes the Action a few minutes to draw; the minster, chapel, spire and portal about two. Each card can have its own animation: set `motion` in its section, or pick it on the site under the card. Set `motion = none` for a still card, `motion = write` for a card that only writes itself in, or fewer `frames` for a smaller file. On the site every preview does the same: it writes itself in, then its people go about their work.
 
 
 <p align="center"><img src="examples/readme/d-cards.png" width="840" alt="The cards"></p>

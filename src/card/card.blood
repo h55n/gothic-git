@@ -46,6 +46,9 @@ pub struct CardSpec {
     pub initial: str = "illuminated"
     /// For a pinned card: which repository, as owner/name. Its facts come in as `owner/name.stars` and the like.
     pub repo: str = ""
+    /// Where a card's own movement stands in its loop, from 0 to 1, while it plays after writing itself in: the sun
+    /// through its glass, the light along its shields, its flame. Below 0 it is still.
+    pub phase: f32 = -1.0
 }
 
 /// Which drawing of a moving card is being made. A still card is drawing 0 of 1.
@@ -645,7 +648,11 @@ pub fn card_parts(c: CardSpec, m: Moment, stage: Stage) -> (Vec<V3>, u64, Box, S
 pub fn motion_of(c: CardSpec) -> str {
     if c.motion == "none" || c.kind == "badge" { return "none" }
     let pictured = c.kind == "banner" || c.kind == "stats" || c.kind == "medallion" || c.kind == "header"
-    if !pictured || c.scene == "none" || c.motion == "write" { return "write" }
+    if c.motion == "write" { return "write" }
+    // Cards with a movement of their own, once written in: the sun across the year's glass, a traveller along the
+    // month's line, light over the languages, the tiles and the shields, and the streak's flame.
+    if c.kind == "activity" || c.kind == "graph" || c.kind == "langs" || c.kind == "tiles" || c.kind == "trophies" || c.kind == "streak" { return "play" }
+    if !pictured || c.scene == "none" { return "write" }
     match c.scene {
         "rose" => "rose"
         "window" => "bloom"
@@ -716,15 +723,20 @@ pub fn card_moving(c: CardSpec) -> Vec<u8> needs { std.tasks.Tasks } fails { ima
     let before = if mode == "write" { paper_of(c).0 } else { card_parts(c, Moment { look: "sketch", ..at }, stage).0 }
     let h = full.len() / w
     let writing: u64 = if mode == "rose" { 18 } else { 16 }
-    let total = writing + (if lively { n - 1 } else { 0 })
+    let plays: u64 = if mode == "play" { 24 } else { 0 }
+    let total = writing + (if lively { n - 1 } else { 0 }) + plays
     let a = Apng.start(w.to_u32(), h.to_u32(), total.to_u32())
     for i in 0..writing {
         let p = f(i + 1) / f(writing)
         let px = story_frame(before, full, w, b, mode, p)
         let part = ink.upto(p * 1.3, text_end)
         part.over(mut px, w, 0.08)
-        let hold: u32 = if i == writing - 1 { if lively { 6 } else { 54 } } else { 1 }
+        let hold: u32 = if i == writing - 1 { if lively || mode == "play" { 6 } else { 54 } } else { 1 }
         a.add(rgba(px, w), hold, 12)?
+    }
+    for i in 0..plays {
+        let (px, _, _) = card_at(CardSpec { phase: f(i) / f(plays), ..c.clone() }, Moment {}, Stage.new(1))
+        a.add(rgba(px, w), if i == plays - 1 { 30 } else { 2 }, 12)?
     }
     if lively {
         for i in 1..n {

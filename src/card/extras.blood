@@ -79,6 +79,30 @@ fn figure_text(text: str) -> str {
     if i == 0 { t.clone() } else { t[0..i].clone() }
 }
 
+/// Rises to 1 at 0 and falls away on either side.
+pub fn bump(x: f32) -> f32 { std.f32.exp(-x * x) }
+
+/// Sunlight through the glaze of a box: every dot in it brightens toward warm light by `k`, most along a column at
+/// `cx` and less to either side, `spread` dots away (0 for the whole box alike).
+pub fn light_box(mut px: Vec<V3>, w: u64, x0: f32, y0: f32, x1: f32, y1: f32, cx: f32, spread: f32, k: f32) {
+    if k <= 0.003 { return }
+    let h = px.len() / w
+    let sun = v3(1.0, 0.93, 0.72)
+    let lx = max(x0, 0.0).to_u64()
+    let hx = umin(max(x1, 0.0).to_u64(), w)
+    let ly = max(y0, 0.0).to_u64()
+    let hy = umin(max(y1, 0.0).to_u64(), h)
+    for y in ly..hy {
+        for x in lx..hx {
+            let fx = f(x) + 0.5
+            let here = if spread > 0.0 { k * bump((fx - cx) / spread) } else { k }
+            if here <= 0.003 { continue }
+            let c = px[y * w + x]
+            px[y * w + x] = c.lerp(v3(max(c.x, sun.x * (0.55 + 0.45 * c.x)), max(c.y, sun.y * (0.55 + 0.45 * c.y)), max(c.z, sun.z * (0.55 + 0.45 * c.z))), here)
+        }
+    }
+}
+
 /// A trophy's rank from its figure: S for the remarkable, then A, B and C.
 fn rank_of(v: u64) -> str {
     if v >= 1000 { "S" } else if v >= 100 { "A" } else if v >= 20 { "B" } else { "C" }
@@ -100,7 +124,10 @@ pub fn draw_streak(c: CardSpec, mut px: Vec<V3>, mut ink: Script, w: u64, fw: f3
             let cy = fh * 0.44
             ink.ring(v2(cx, cy), r, Nib { wide: max(r * 0.09, 2.0), hair: 1.2, ink: 2 }, c.seed + 10)
             ink.ring(v2(cx, cy), r * 0.86, Nib { wide: 1.4, hair: 0.9, ink: 3 }, c.seed + 11)
-            ink.flame(v2(cx, cy - r * 0.92), r * 0.62, c.seed + 12)
+            // While the card plays, the flame flickers: it grows and shrinks, and its tongues change shape.
+            let lick = if c.phase >= 0.0 { 1.0 + 0.09 * sin(c.phase * TAU * 4.0) + 0.04 * sin(c.phase * TAU * 11.0) } else { 1.0 }
+            let shape = if c.phase >= 0.0 { (c.phase * 8.0).to_u32() % 4 } else { 0 }
+            ink.flame(v2(cx, cy - r * 0.92 - r * 0.62 * (lick - 1.0)), r * 0.62 * lick, c.seed + 12 + shape * 17)
             let num = figure_text(value)
             let ns = fit_size(num, r * 1.4, big * 1.1)
             ink.centered(num, cx, cy + ns * 3.6, ns, body_nib(ns), c.seed + 13)
@@ -143,6 +170,11 @@ pub fn draw_trophies(c: CardSpec, mut px: Vec<V3>, mut ink: Script, w: u64, fw: 
         }
         glaze_box(mut px, w, x + sw * 0.08, y + sh * 0.06, x + sw * 0.92, y + sh * 0.55, color, 0.85, c.seed + i.to_u32() * 7)
         glaze_box(mut px, w, x + sw * 0.22, y + sh * 0.55, x + sw * 0.78, y + sh * 0.85, color, 0.85, c.seed + i.to_u32() * 7 + 1)
+        // While the card plays, light runs along the shelf from shield to shield.
+        if c.phase >= 0.0 {
+            let k = 0.9 * bump((c.phase * (f(n) + 1.5) - f(i) - 0.75) * 1.8)
+            light_box(mut px, w, x + sw * 0.08, y + sh * 0.06, x + sw * 0.92, y + sh * 0.85, x + sw * (c.phase * (f(n) + 1.5) - f(i) - 0.25), sw * 0.35, k)
+        }
         ink.pen(shield_points(x, y, sw, sh), Nib { wide: max(sw * 0.05, 1.8), hair: 1.1 }, c.seed + 50 + i.to_u32())
         let rs = sh * 0.034
         ink.centered(r, cx, y + sh * 0.6, rs, Nib { wide: rs * 2.2, hair: max(rs * 0.18, 1.0), ink: if r == "S" { 2 } else { 1 } }, c.seed + 60 + i.to_u32())
@@ -199,8 +231,22 @@ pub fn draw_graph(c: CardSpec, mut px: Vec<V3>, mut ink: Script, w: u64, fw: f32
         let y = gy0 + (gy1 - gy0) * f(k) / 3.0
         ink.rule(v2(x0, y), v2(x0 + room, y), Nib { wide: 1.0, hair: 0.8, strong: 0.35 }, c.seed + 200 + k.to_u32())
     }
+    // While the card plays, the sun walks along the month: each day's bar lights as it passes, and a red lozenge
+    // rides the line.
+    let ride = c.phase * f(umax(pts.len(), 1) - 1)
+    if c.phase >= 0.0 {
+        for i in 0..pts.len() {
+            let x = pts[i].x
+            light_box(mut px, w, x - step * 0.42, pts[i].y, x + step * 0.42, gy1, x, 0.0, 0.7 * bump((f(i) - ride) / 1.4))
+        }
+    }
     if pts.len() > 1 { ink.pen(pts, Nib { wide: max(fh * 0.006, 2.2), hair: 1.2, ink: 2 }, c.seed + 300) }
     for p in pts { ink.lozenge(p, max(fh * 0.0055, 2.4), 3) }
+    if c.phase >= 0.0 && pts.len() > 1 {
+        let i = umin(ride.to_u64(), pts.len() - 2)
+        let q = ride - f(i)
+        ink.lozenge(pts[i].lerp(pts[i + 1], q), max(fh * 0.011, 4.0), 2)
+    }
     let total: u64 = 0
     for d in days { total += d }
     let _ = ink.write("${grouped(total)} in the last ${n} days. Most in a day: ${grouped(most)}", x0, fh - margin * 0.9, small, Nib { ink: 2, ..body_nib(small) }, c.seed + 400)
@@ -229,6 +275,8 @@ pub fn draw_tiles(c: CardSpec, mut px: Vec<V3>, mut ink: Script, w: u64, fw: f32
         let cx = gx + cell * (f(i % per_row) + 0.5)
         let ty = top + cell * f(i / per_row) + cell * 0.06
         glaze_box(mut px, w, cx - tile * 0.5, ty, cx + tile * 0.5, ty + tile, language_paint(name, i), 0.8, c.seed + i.to_u32() * 5)
+        // While the card plays, the tiles catch the light one after another.
+        if c.phase >= 0.0 { light_box(mut px, w, cx - tile * 0.5, ty, cx + tile * 0.5, ty + tile, 0.0, 0.0, 0.85 * bump((c.phase * (f(n) + 1.0) - f(i) - 0.5) * 1.6)) }
         ink.pen([v2(cx - tile * 0.5, ty), v2(cx + tile * 0.5, ty), v2(cx + tile * 0.5, ty + tile), v2(cx - tile * 0.5, ty + tile), v2(cx - tile * 0.5, ty)], Nib { wide: max(tile * 0.03, 1.4), hair: 1.0 }, c.seed + 100 + i.to_u32())
         let short = initials(name)
         let s = tile * 0.028

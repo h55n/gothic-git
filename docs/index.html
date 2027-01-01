@@ -167,6 +167,16 @@ a.button[aria-disabled="true"] { opacity: .45; pointer-events: none; }
 .plugins { grid-template-columns: 1fr; gap: 10px; }
 .plug { padding: 8px 10px; }
 .plug p { font-size: 13px; }
+.again { display: flex; align-items: center; gap: 10px; margin: 12px 0 4px; }
+.again button { font: inherit; padding: 7px 14px; border: 1px solid var(--red); background: var(--paper); color: var(--red); border-radius: 3px; cursor: pointer; }
+.again button:hover { background: var(--red); color: #fff; }
+.personaed { display: grid; gap: 8px; margin: 4px 0 14px; padding: 12px; border: 1px solid var(--line); border-radius: 4px; background: var(--paper2); }
+.personaed h4, .stats-built h4 { margin: 0 0 2px; color: var(--red); font-size: 17px; }
+.personaed label, .stats-built label { display: grid; gap: 3px; font-size: 14px; }
+.stats-built { display: grid; gap: 6px; margin: 4px 0 14px; padding: 12px; border: 1px solid var(--line); border-radius: 4px; background: var(--paper2); }
+.stats-built .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 14px; }
+.stats-built .row button { font: inherit; font-size: 13px; padding: 3px 10px; border: 1px solid var(--red); background: var(--paper); color: var(--red); border-radius: 3px; cursor: pointer; }
+.stats-built .row button[disabled] { border-color: var(--line); color: var(--faint); cursor: default; }
 #preview .pv img.life { position: absolute; mix-blend-mode: multiply; pointer-events: none; image-rendering: auto; }
 #preview .ext-img { display: block; margin: 8px auto; max-width: 100%; }
 @media (max-width: 1000px) {
@@ -239,6 +249,8 @@ footer { margin: 60px 0 30px; font-size: 15px; color: var(--faint); text-align: 
           <div class="tab" id="tab-layout" role="tabpanel">
             <p class="note">Each layout is a whole README, ready as it is. Then drag cards in the README to move them, pull an edge to size them, or click one to change it.</p>
             <div class="layouts" id="layouts" role="radiogroup" aria-label="Layouts"></div>
+            <div class="again"><button type="button" id="again">Another version</button><span class="note" id="version"></span></div>
+            <p class="note">Each version keeps your figures and changes the pictures, the glass, the titles, the quotation and the hand, so no two people get the same README.</p>
           </div>
           <div class="tab" id="tab-cards" role="tabpanel" hidden>
             <div class="palette" id="palette" aria-label="Add a card"></div>
@@ -329,9 +341,18 @@ const KINDS = {
 }
 const SHAPE = { header: [1000, 220], banner: [840, 260], stats: [495, 195], pin: [495, 150], langs: [495, 170], activity: [840, 200], list: [495, 170], quote: [840, 200], divider: [840, 44], medallion: [300, 300], streak: [495, 195], trophies: [840, 190], typing: [840, 70], graph: [840, 240], tiles: [840, 200], badge: [300, 40] }
 const PICTURED = new Set(['header', 'banner', 'stats', 'medallion'])
-const LABELS = { title: 'Title', text: 'Words (for typing words, one line each, separated by ;)', note: 'Red line at the foot', scene: 'Picture', scene2: 'Picture at the right', side: 'Picture stands at', stats: 'Figures, as Label=value;Label=value', langs: 'Languages', items: 'Items, separated by ;', glass: 'Glass', repo: 'Repository' }
+const LABELS = { motion: 'Animation', title: 'Title', text: 'Words (for typing words, one line each, separated by ;)', note: 'Red line at the foot', scene: 'Picture', scene2: 'Picture at the right', side: 'Picture stands at', stats: 'Figures, as Label=value;Label=value', langs: 'Languages', items: 'Items, separated by ;', glass: 'Glass', repo: 'Repository' }
 const BLURB = { header: 'name and two pictures', banner: 'a building or a room', stats: 'figures beside a picture', pin: 'one repository', langs: 'languages as washes', activity: 'your year in glass', list: 'tools or links', quote: 'a quotation', divider: 'between sections', medallion: 'a round picture', streak: 'current and longest', trophies: 'a shelf of shields', typing: 'words that type', graph: 'the last month', tiles: 'skills as tiles', badge: 'a small label' }
-const MOVES = { rose: 'the rose draws itself', window: 'its colors bloom', portal: 'its colors bloom', chapel: 'its flags fly', spire: 'its flag flies', minster: 'flags and bunting blow' }
+const MOVES = { rose: 'the rose draws itself', window: 'its colors bloom', portal: 'pilgrims cross before the doors', chapel: 'a monk, a gardener and a mason go about their work', spire: 'a carter goes round the tower and doves circle the spire', minster: 'masons hammer, a hauler raises a stone and the monks walk the close' }
+
+/** What a card does once it has written itself in, in words, for the animation picker. */
+const OWN_MOVE = { activity: 'the sun crosses the glass', graph: 'a lozenge rides the line and lights each day', langs: 'light passes along the washes', tiles: 'each tile catches the light in turn', trophies: 'light runs along the shields', streak: 'the flame flickers' }
+function moveWords(c) {
+  if (c.kind === 'typing') return 'types each line, then takes it back'
+  if (OWN_MOVE[c.kind]) return `writes itself in, then ${OWN_MOVE[c.kind]}`
+  if (PICTURED.has(c.kind) && c.set.scene && c.set.scene !== 'none') return `writes itself in, then ${MOVES[c.set.scene] || 'its people work and walk'}`
+  return 'writes itself in'
+}
 
 /** Eight personas; the words in someone's work choose among them. */
 const PERSONAS = [
@@ -448,6 +469,8 @@ async function make() {
     checkRepo()
     showPersona()
     layoutId = 'cathedral'
+    vary = 1 + hashOf(user) % 97
+    STYLE.seed = [7, 17, 31][hashOf(user) % 3]
     layoutsBar()
     cards = defaults(langs)
     $('made').hidden = false
@@ -516,6 +539,11 @@ const slug = s => s.toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-|-$/g,
 /** The pieces a layout is built from, each made from what GitHub says and the persona. */
 function pieces(langs) {
   const p = persona
+  const v = vary
+  const sceneFor = (base, salt) => v === 0 ? base : pickOf([base, p.scene2, ...HERO_SCENES], salt)
+  const title = (k) => v === 0 ? TITLES[k][0] : pickOf(TITLES[k], k)
+  const glass = (salt) => v === 0 ? p.glass : pickOf(GLASS, salt)
+  const quote = v === 0 ? p.quote : pickOf([p.quote, ...(QUOTES[p.id] || [])], 'quote')
   const name = clean(profile.name || profile.login)
   const where = [clean(profile.location), p.name].filter(Boolean).join('. ')
   const lately = [...repos].sort((a, b) => new Date(b.pushed_at) - new Date(a.pushed_at)).slice(0, 4)
@@ -523,22 +551,22 @@ function pieces(langs) {
   const card = (file, kind, set, show) => ({ file, kind, on: true, set, ...(show ? { show } : {}) })
   const pin = (r, show) => card(`pin-${slug(r.name)}.png`, 'pin', { repo: r.full_name }, show)
   return {
-    name, lately, known,
-    hero: (scene = p.scene) => card('hero.png', 'banner', { title: name, text: clean(profile.bio) || p.motto, note: where, scene, side: 'right' }),
+    name, lately, known, t: title,
+    hero: (scene = p.scene) => card('hero.png', 'banner', { title: name, text: clean(profile.bio) || p.motto, note: where, scene: sceneFor(scene, 'hero'), side: v % 2 ? 'left' : 'right' }),
     header: () => card('header.png', 'header', { title: name, text: clean(profile.bio) || p.motto, scene: p.scene, scene2: 'rose' }),
     typing: () => card('typing.png', 'typing', { text: [clean(profile.bio) || p.motto, ...lately.slice(0, 2).map(r => `Now building ${r.name}`)].join(';') }),
-    year: () => card('year.png', 'activity', { title: 'A year in stained glass', glass: p.glass }),
-    ledger: (show) => card('ledger.png', 'stats', { title: 'The ledger', scene: 'minster', stats: 'Contributions={contributions_total};Current streak={streak} days;Longest streak={longest_streak} days;Busiest day={busiest_day}' }, show),
-    figures: (show) => card('figures.png', 'stats', { title: 'At a glance', scene: 'rose', stats: 'Repositories={repos};Stars earned={total_stars};Followers={followers}' }, show),
+    year: () => card('year.png', 'activity', { title: title('year'), glass: glass('year') }),
+    ledger: (show) => card('ledger.png', 'stats', { title: title('ledger'), scene: v === 0 ? 'minster' : pickOf(STAGE_SCENES, 'ledger'), stats: 'Contributions={contributions_total};Current streak={streak} days;Longest streak={longest_streak} days;Busiest day={busiest_day}' }, show),
+    figures: (show) => card('figures.png', 'stats', { title: title('figures'), scene: v === 0 ? 'rose' : pickOf(['rose', 'window', ...STAGE_SCENES], 'figures'), stats: 'Repositories={repos};Stars earned={total_stars};Followers={followers}' }, show),
     langs: (show) => ({ ...card('languages.png', 'langs', { title: 'Languages', langs: '{user_languages}' }, show), on: langs.length > 0 }),
     streak: (show) => card('streak.png', 'streak', { stats: '' }, show),
-    graph: () => card('graph.png', 'graph', { title: 'The last month', glass: p.glass }),
+    graph: () => card('graph.png', 'graph', { title: title('graph'), glass: glass('graph') }),
     trophies: () => card('trophies.png', 'trophies', { stats: '' }),
-    tiles: () => ({ ...card('tiles.png', 'tiles', { title: 'Tools of the trade', items: langs.slice(0, 10).map(l => l[0]).join(';') }), on: langs.length > 0 }),
-    quote: () => card('quote.png', 'quote', { text: p.quote, note: name }),
+    tiles: () => ({ ...card('tiles.png', 'tiles', { title: title('tiles'), items: langs.slice(0, 10).map(l => l[0]).join(';') }), on: langs.length > 0 }),
+    quote: () => card('quote.png', 'quote', { text: quote, note: name }),
     divider: (title) => card(`divider-${slug(title)}.png`, 'divider', { title }),
     pins: (list, show) => list.map(r => pin(r, show)),
-    honours: () => honours.map(h => card(`honour-${slug(h.title)}.png`, 'medallion', { title: h.title, scene: h.scene })),
+    honours: () => honours.map((h, i) => card(`honour-${slug(h.title)}.png`, 'medallion', { title: h.title, scene: v === 0 ? h.scene : pickOf(['spire', 'minster', 'window', 'portal', 'rose', 'chapel'], `honour${i}`) })),
   }
 }
 
@@ -547,7 +575,7 @@ const LAYOUTS = [
   { id: 'cathedral', name: 'The Cathedral', blurb: 'Everything, in order: your name, your year, your numbers, your work and your honours.',
     wire: 'tall red|red|red half,gold half|tall|half,half|thin|half,half|half,half|gold|tall|tall|thin|q,q,q,q|red',
     make: (k) => [k.hero(), k.typing(), k.ledger(), k.streak(), k.year(), k.figures(), k.langs(),
-      ...(k.lately.length ? [k.divider('Now building'), ...k.pins(k.lately)] : []), k.trophies(), k.graph(), k.tiles(),
+      ...(k.lately.length ? [k.divider(k.t('lately')), ...k.pins(k.lately)] : []), k.trophies(), k.graph(), k.tiles(),
       ...(honours.length ? [k.divider('Honours'), ...k.honours()] : []), k.quote()] },
   { id: 'chapel', name: 'The Chapel', blurb: 'Short and quiet: a header, words that type, two cards of numbers and two projects.',
     wire: 'tall wide red|red|half,half gold|half,half|red',
@@ -557,10 +585,37 @@ const LAYOUTS = [
     make: (k) => [k.hero('rose'), k.ledger(), k.figures(), k.streak(), k.langs(), k.year(), k.graph(), k.trophies()] },
   { id: 'workshop', name: 'The Workshop', blurb: 'For the work: what you are building now, what you are known for, and your tools.',
     wire: 'tall red|red|thin|half,half|half,half|thin|half,half|tall|half gold,half',
-    make: (k) => [k.hero('chapel'), k.typing(), ...(k.lately.length ? [k.divider('Now building'), ...k.pins(k.lately)] : []),
-      ...(k.known.length ? [k.divider('Best known'), ...k.pins(k.known)] : []), k.tiles(), k.streak(), k.langs()] },
+    make: (k) => [k.hero('chapel'), k.typing(), ...(k.lately.length ? [k.divider(k.t('lately')), ...k.pins(k.lately)] : []),
+      ...(k.known.length ? [k.divider(k.t('known')), ...k.pins(k.known)] : []), k.tiles(), k.streak(), k.langs()] },
 ]
 let layoutId = 'cathedral'
+
+/** Which version of a layout someone gets. It starts from their name, so no two people get the same file, and
+ *  Another version moves it on: other pictures, glass, titles, quotation and hand, the same facts. */
+let vary = 0
+const hashOf = s => [...String(s)].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7)
+const pickOf = (list, salt) => list[(hashOf(`${user}:${vary}:${salt}`)) % list.length]
+const TITLES = {
+  ledger: ['The ledger', 'The account book', 'By the numbers', 'The tally', 'Kept in the ledger'],
+  figures: ['At a glance', 'The figures', 'Counted so far', 'In short', 'The reckoning'],
+  year: ['A year in stained glass', 'The year in glass', 'Twelve months of work', 'A year at the desk', 'The window of the year'],
+  graph: ['The last month', 'Thirty days', 'This month at work', 'The month in ink'],
+  tiles: ['Tools of the trade', 'The stack I reach for', 'In the workshop', 'What I build with'],
+  lately: ['Now building', 'On the bench', 'In the works', 'Lately'],
+  known: ['Best known', 'Most loved', 'Well travelled'],
+}
+const QUOTES = {
+  archivist: ['What is remembered well is half understood.', 'A good memory is a kind of kindness.', 'Keep the record; the meaning follows.'],
+  cartographer: ['Every map is a promise about the ground.', 'Measure twice; the river moves anyway.', 'The land tells you, if you look from high enough.'],
+  artificer: ['Make the world first; the story will move in.', 'A world is only finished when someone gets lost in it.', 'Build it so it feels like it was always there.'],
+  mason: ['Build the foundation so no one has to think of it.', 'Lay the stone true and the spire takes care of itself.', 'The quiet work holds up the loud.'],
+  scribe: ['Write it down, and it stays true a little longer.', 'Clear words are the first tool.', 'If it is not written, it did not happen.'],
+  merchant: ['A fair trade leaves both sides richer.', 'Value is what someone gladly pays for.', 'Keep the books honest and the doors open.'],
+  gardener: ['Tend the data and the model grows.', 'Patience is the first fertilizer.', 'Prune the noise; the signal flowers.'],
+  bard: ['Software should be heard as well as seen.', 'Every interface has a voice.', 'Make it sing, then make it fast.'],
+}
+const STAGE_SCENES = ['minster', 'chapel', 'spire', 'portal']
+const HERO_SCENES = ['library', 'cathedral', 'garden', 'harbor', 'court', 'market', 'glasshouse', 'opera', 'observatory', 'minster', 'chapel']
 
 /** The cards of a layout, for this person. */
 function defaults(langs, id = layoutId) {
@@ -595,7 +650,9 @@ function layoutsBar() {
     b.addEventListener('click', () => { layoutId = l.id; cards = defaults(langsOf()); layoutsBar(); render() })
     box.append(b)
   }
+  const ver = $('version'); if (ver) ver.textContent = `Version ${vary} of your ${l0().name}`
 }
+const l0 = () => LAYOUTS.find(x => x.id === layoutId) || LAYOUTS[0]
 const langsOf = () => (facts.user_languages || '').split(';').filter(Boolean).map(s => s.split('='))
 
 /** A card's settings as the config writes them. */
@@ -619,7 +676,12 @@ function field(c, key, redraw) {
   label.textContent = LABELS[key] || key
   let input
   const options = key === 'scene' || key === 'scene2' ? SCENES : key === 'glass' ? GLASS : key === 'side' ? ['left', 'right'] : key === 'repo' ? repos.map(r => r.full_name) : null
-  if (options) {
+  if (key === 'motion') {
+    input = document.createElement('select')
+    const mine = moveWords(c)
+    for (const [v, t] of [['', `As the whole page (${STYLE.motion === 'auto' ? mine : STYLE.motion === 'write' ? 'writes itself in' : 'still'})`], ['auto', mine[0].toUpperCase() + mine.slice(1)], ['write', 'Writes itself in, then rests'], ['none', 'Still']]) { const e = document.createElement('option'); e.value = v; e.textContent = t; input.append(e) }
+    input.value = c.set.motion || ''
+  } else if (options) {
     input = document.createElement('select')
     for (const o of options) { const e = document.createElement('option'); e.value = e.textContent = o; input.append(e) }
     input.value = c.set[key] || options[0]
@@ -694,7 +756,7 @@ function render() {
     const name = document.createElement('span'); name.className = 'name'; name.textContent = KINDS[c.kind].label
     const small = document.createElement('small'); small.textContent = c.file; name.append(small)
     const m = document.createElement('small'); m.className = 'moving'
-    m.textContent = c.kind === 'typing' ? 'types each line, then takes it back' : PICTURED.has(c.kind) && c.set.scene && c.set.scene !== 'none' ? `writes itself in; on GitHub ${MOVES[c.set.scene] || 'its people walk'}` : 'writes itself in'
+    m.textContent = (c.set.motion || STYLE.motion) === 'none' ? 'still' : (c.set.motion || STYLE.motion) === 'write' ? 'writes itself in' : moveWords(c)
     name.append(m)
     const up = document.createElement('button'); up.className = 'quiet'; up.textContent = '↑'; up.title = 'Move up'; up.setAttribute('aria-label', 'Move up')
     up.addEventListener('click', () => { const i = cards.indexOf(c); if (i > 0) move(c, cards[i - 1]) })
@@ -717,6 +779,7 @@ function render() {
     let timer = 0
     const redraw = () => { clearTimeout(timer); timer = setTimeout(() => draw(c, player), 300) }
     for (const key of KINDS[c.kind].fields) fields.append(field(c, key, redraw))
+    if (c.kind !== 'badge' && c.kind !== 'divider') fields.append(field(c, 'motion', redraw))
     if (c.kind !== 'badge') fields.append(sizes(c, redraw))
     if ((c.kind === 'activity' || c.kind === 'graph') && recent.source !== 'calendar') { const n = document.createElement('div'); n.className = 'note'; n.textContent = 'The contribution calendar did not answer just now, so here the glass shows recent public pushes. On GitHub the Action reads your whole year.'; fields.append(n) }
     if (c.kind === 'streak' || c.kind === 'trophies') { const n = document.createElement('div'); n.className = 'note'; n.textContent = 'Leave the figures empty and they come from your GitHub, fresh every day.'; fields.append(n) }
@@ -875,6 +938,8 @@ function lively(c) {
   const motion = c.set.motion || STYLE.motion
   return ['banner', 'stats', 'medallion'].includes(c.kind) && MOVING.has(c.set.scene) && motion === 'auto'
 }
+/** Whether a card has a movement of its own once written in: the sun, the lozenge, the light, the flame. */
+function playing(c) { return !!OWN_MOVE[c.kind] && (c.set.motion || STYLE.motion) === 'auto' }
 
 /** Plays a card's drawings on its canvases: the pen writing it in, then its people at work and its flags in the wind
  *  for a while, as the README's moving card does, then the pen again, for as long as it is on screen. */
@@ -891,7 +956,11 @@ function playerFor(canvases) {
   const tick = () => {
     if (stopped || !frames.length) return
     if (!seen || still) { show(frames.length - 1); return }
-    if (i === frames.length) { if (life) { live(); i = 0; timer = setTimeout(tick, 16000); return } i = 0 }
+    if (i === frames.length) {
+      if (life && life.play) { for (const ctx of ctxs) ctx.putImageData(life.play[life.k % life.play.length], 0, 0); life.k++; if (life.k < life.play.length * 4) { timer = setTimeout(tick, 110); return } life.k = 0; i = 0; timer = setTimeout(tick, 400); return }
+      if (life) { live(); i = 0; timer = setTimeout(tick, 16000); return }
+      i = 0
+    }
     show(i)
     const last = i === frames.length - 1
     i = last ? (life ? frames.length : 0) : i + 1
@@ -907,6 +976,11 @@ function playerFor(canvases) {
       for (let k = 0; k < n; k++) frames.push(new ImageData(new Uint8ClampedArray(px.buffer, k * w * h * 4, w * h * 4), w, h))
       for (const o of overlays.splice(0)) o.remove()
       life = null
+      if (extra && extra.play && !still) {
+        const m = extra.play.length / (w * h * 4)
+        life = { play: [], k: 0 }
+        for (let k = 0; k < m; k++) life.play.push(new ImageData(new Uint8ClampedArray(extra.play.buffer, k * w * h * 4, w * h * 4), w, h))
+      }
       if (extra && extra.box && extra.bare && !still) {
         life = { bare: new ImageData(extra.bare, w, h) }
         const b = extra.box
@@ -931,12 +1005,12 @@ function draw(c, player) {
   const id = nextJob++
   const scene = PICTURED.has(c.kind) ? (c.set.scene || 'rose') : 'none'
   const scene2 = c.kind === 'header' ? (c.set.scene2 || scene) : 'none'
-  const moving = lively(c)
+  const moving = lively(c), play = playing(c)
   waiting.set(id, got => {
     if (got.error) { $('status').textContent = got.error; return }
-    player.set(got.px, got.w, got.h, got.frames, moving ? { box: got.box, bare: got.bare, scene } : null)
+    player.set(got.px, got.w, got.h, got.frames, moving ? { box: got.box, bare: got.bare, scene } : play && got.play ? { play: got.play } : null)
   })
-  worker.postMessage({ id, settings: settings(c, true), facts: factLines(), scene, scene2, frames: 12, moving })
+  worker.postMessage({ id, settings: settings(c, true), facts: factLines(), scene, scene2, frames: 12, moving, play })
 }
 
 /** The style of the whole page: glass, first letters, frames, motion and the hand. */
@@ -957,6 +1031,53 @@ function styleBar() {
   pick('Frames', 'frame', [['rule', 'Hand-ruled'], ['none', 'Bare paper']])
   pick('Motion on GitHub', 'motion', [['auto', 'Write in, then move'], ['write', 'Write in only'], ['none', 'Still']])
   pick('The hand', 'seed', [[7, 'Steady'], [17, 'Lively'], [31, 'Old']])
+  personaEditor()
+}
+
+/** The persona, made your own: its name, motto, pictures, glass and quotation. Pressing Use it lays the README out
+ *  again with them; the cards you changed by hand are laid out afresh too. */
+function personaEditor() {
+  const box = $('style')
+  if (!persona || !profile) return
+  const ed = document.createElement('div'); ed.className = 'personaed'
+  const h = document.createElement('h4'); h.textContent = 'Your persona'
+  const who = document.createElement('label'); who.textContent = 'Start from'
+  const from = document.createElement('select')
+  for (const p of PERSONAS) { const o = document.createElement('option'); o.value = p.id; o.textContent = p.name; from.append(o) }
+  from.value = persona.base || persona.id
+  who.append(from)
+  const draft = { ...persona }
+  const input = (label, key, options) => {
+    const l = document.createElement('label'); l.textContent = label
+    let el
+    if (options) { el = document.createElement('select'); for (const o of options) { const e = document.createElement('option'); e.value = e.textContent = o; el.append(e) } }
+    else el = document.createElement('input')
+    el.value = draft[key] || ''
+    el.addEventListener('input', () => { draft[key] = el.value })
+    l.append(el); return [l, el]
+  }
+  const [ln, en] = input('Name', 'name')
+  const [lm, em] = input('Motto', 'motto')
+  const [ls, es] = input('Main picture', 'scene', SCENES.filter(x => x !== 'none'))
+  const [l2, e2] = input('Second picture', 'scene2', SCENES.filter(x => x !== 'none'))
+  const [lg, eg] = input('Glass', 'glass', GLASS)
+  const [lq, eq] = input('Quotation', 'quote')
+  from.addEventListener('change', () => {
+    const p = PERSONAS.find(x => x.id === from.value)
+    Object.assign(draft, p)
+    en.value = p.name; em.value = p.motto; es.value = p.scene; e2.value = p.scene2; eg.value = p.glass; eq.value = p.quote
+  })
+  const use = document.createElement('button'); use.type = 'button'; use.textContent = 'Use it'
+  use.className = 'quiet'
+  use.addEventListener('click', () => {
+    persona = { ...draft, base: from.value, id: from.value }
+    showPersona()
+    honours = honoursOf(profile)
+    cards = defaults(langsOf())
+    render()
+  })
+  ed.append(h, who, ln, lm, ls, l2, lg, lq, use)
+  box.prepend(ed)
 }
 
 /** Buttons that add any kind of card, with a word on what each is for. */
@@ -982,9 +1103,34 @@ const PLUGINS = {
   trophies: { label: 'Trophy service', note: 'Trophies from github-profile-trophy.', url: u => `https://github-profile-trophy.vercel.app/?username=${u}&theme=flat&no-frame=true&no-bg=true&margin-w=6` },
   graph: { label: 'Activity graph service', note: 'The last month as a line, from readme-activity-graph.', url: u => `https://github-readme-activity-graph.vercel.app/graph?username=${u}&bg_color=efe6d3&color=7a1418&line=b8862b&point=2a2220&area=true&hide_border=true` },
 }
+/** Gothic Git's own stat cards, drawn from your real GitHub figures, each added to the README in one press. */
+const BUILT = [['ledger', 'stats', 'The ledger: contributions, streaks and your busiest day'], ['figures', 'stats', 'Figures: repositories, stars and followers'], ['streak', 'streak', 'Streak: this year, the current and the longest'], ['year', 'activity', 'A year of contributions in stained glass'], ['graph', 'graph', 'The last month as a line'], ['languages', 'langs', 'Languages as washes'], ['trophies', 'trophies', 'Trophies for contributions, stars, repositories, streak and followers'], ['tiles', 'tiles', 'Skill tiles from your languages']]
+function builtStats() {
+  const box = document.createElement('div'); box.className = 'stats-built'
+  const h = document.createElement('h4'); h.textContent = 'Stats drawn by Gothic Git'
+  box.append(h)
+  const k = profile ? pieces(langsOf()) : null
+  for (const [id, kind, words] of BUILT) {
+    const row = document.createElement('div'); row.className = 'row'
+    const t = document.createElement('span'); t.textContent = words
+    const file = id === 'languages' ? 'languages.png' : `${id}.png`
+    const have = cards.find(c => c.file === file)
+    const b = document.createElement('button'); b.type = 'button'
+    b.textContent = have && have.on ? 'In your README' : 'Add'
+    b.disabled = !!(have && have.on)
+    b.addEventListener('click', () => {
+      if (have) have.on = true
+      else if (k) cards.push(({ ledger: k.ledger, figures: k.figures, streak: k.streak, year: k.year, graph: k.graph, languages: k.langs, trophies: k.trophies, tiles: k.tiles })[id]())
+      render(); plug(); const c = cards.find(x => x.file === file); if (c) { c.on = true; select(c, true) }
+    })
+    row.append(t, b); box.append(row)
+  }
+  return box
+}
 function plug() {
   const box = $('plugins')
   box.textContent = ''
+  box.append(builtStats())
   for (const [k, p] of Object.entries(PLUGINS)) {
     const d = document.createElement('div'); d.className = 'plug'
     const l = document.createElement('label')
@@ -1143,6 +1289,15 @@ $('pick').addEventListener('change', () => {
   showPersona()
   honours = honoursOf(profile)
   cards = defaults(langsOf())
+  render()
+})
+$('again').addEventListener('click', () => {
+  if (!profile) return
+  vary++
+  STYLE.seed = [7, 17, 31][vary % 3]
+  cards = defaults(langsOf())
+  styleBar()
+  layoutsBar()
   render()
 })
 $('go').addEventListener('click', make)
