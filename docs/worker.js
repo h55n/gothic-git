@@ -48,10 +48,25 @@ onmessage = async ({ data: job }) => {
       ? ink.gc_draw_story(s[0], s[1], d[0], d[1], o, bytes, l1[0], l1[1], one ? one.w : 0, l2[0], l2[1], two ? two.w : 0, frames)
       : ink.gc_draw_layered(s[0], s[1], d[0], d[1], o, bytes, l1[0], l1[1], one ? one.w : 0, l2[0], l2[1], two ? two.w : 0)
     const px = new Uint8ClampedArray(ink.memory.buffer, o, bytes).slice()
-    for (const [at, , n] of [s, d, l1, l2]) ink.blood_free(at, n)
     ink.blood_free(o, bytes)
+    // A card whose room moves: where its picture lies, and the card drawn once more with the picture left out, for
+    // the page to lay the room's moving picture over once the card has written itself in.
+    let box = null, bare = null
+    if (ok && job.moving) {
+      const bo = ink.blood_alloc(16, 16) >>> 0
+      if (ink.gc_box(s[0], s[1], d[0], d[1], bo, 16)) {
+        const v = new Uint32Array(ink.memory.buffer.slice(bo, bo + 16))
+        box = { x: v[0] / 16, y: v[1] / 16, w: v[2] / 16, h: v[3] / 16 }
+        const one = w * h * 4, bp = ink.blood_alloc(one, 16) >>> 0
+        const e = put(new Uint8Array(0))
+        if (ink.gc_draw_layered(s[0], s[1], d[0], d[1], bp, one, e[0], 0, 0, e[0], 0, 0)) bare = new Uint8ClampedArray(ink.memory.buffer, bp, one).slice()
+        ink.blood_free(bp, one); ink.blood_free(e[0], e[2])
+      }
+      ink.blood_free(bo, 16)
+    }
+    for (const [at, , n] of [s, d, l1, l2]) ink.blood_free(at, n)
     if (!ok) throw new Error('The card could not be drawn')
-    postMessage({ id: job.id, w, h, frames, px }, [px.buffer])
+    postMessage({ id: job.id, w, h, frames, px, box, bare }, bare ? [px.buffer, bare.buffer] : [px.buffer])
   } catch (e) {
     postMessage({ id: job.id, error: String(e && e.message || e) })
   }

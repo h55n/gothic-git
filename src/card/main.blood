@@ -88,6 +88,21 @@ pub fn main() -> u8 fails { std.sys.IoError, image.Error, std.Malformed } {
             say("${args[1]}: $out\n")?
             return 0
         }
+        // card --moving-layer SCENE OUT.png SIDE: the same room with its people at work and its flags blowing, as a
+        // moving picture that loops, for the builder page to lay over its cards once they have written themselves in.
+        if args[0] == "--moving-layer" && args.len() >= 3 {
+            let c = city.CardSpec { scene: args[1].clone() }
+            let side = std.num.parse_f32(if args.len() > 3 { args[3].clone() } else { "480" }) ?? 480.0
+            let n: u64 = 48
+            let stage = if city.has_crew(args[1]) { city.card_crew(args[1]) } else { match city.make(args[1]) { .Some(room) => city.crew(args[1], room), .None => city.Stage.new(1) } }
+            let (frames, w) = city.moving_layers(c, side, n, 2, stage)
+            let h = frames[0].len() / w
+            let a = city.Apng.start(w.to_u32(), h.to_u32(), n.to_u32())
+            for px in frames { a.add(city.picture(px, w).pixels, 2, 12)? }
+            std.sys.Fs.write(args[2], a.finish())?
+            say("${args[2]}: $w x $h, $n drawings\n")?
+            return 0
+        }
         // card --layer SCENE OUT.png SIDE: a room alone, for the builder page.
         if args[0] == "--layer" && args.len() >= 3 {
             let c = city.CardSpec { scene: args[1].clone() }

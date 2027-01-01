@@ -265,7 +265,15 @@ pub fn people_loop(name: str, mut room: Room, stage: Stage, m: Moment, ppm: f32,
 
 /// The picture asked for, with its people in their places.
 fn scene_room(scene: str, c: CardSpec, m: Moment, stage: Stage, ppm: f32) -> Option<Room> needs { std.tasks.Tasks } {
-    if card_scene(scene, c, wind_at(m)) is .Some(r) { return .Some(r) }
+    if card_scene(scene, c, wind_at(m)) is .Some(r) {
+        let room = r
+        if has_crew(scene) {
+            // The masons, carters, monks and doves of the pictures made for the cards.
+            room.kit.fine = ppm / 180.0
+            if stage.folk.len() > 0 && m.room == scene { room.kit.crew_at(scene, stage, wind_at(m)) } else { room.kit.crew_at(scene, card_crew(scene), wind_at(m)) }
+        }
+        return .Some(room)
+    }
     match scene {
         "none" => .None
         _ => {
@@ -641,7 +649,7 @@ pub fn motion_of(c: CardSpec) -> str {
     match c.scene {
         "rose" => "rose"
         "window" => "bloom"
-        "portal" => "bloom"
+        "portal" => "wind"
         "chapel" => "wind"
         "spire" => "wind"
         "minster" => "wind"
@@ -693,10 +701,18 @@ pub fn card_moving(c: CardSpec) -> Vec<u8> needs { std.tasks.Tasks } fails { ima
     let mode = motion_of(c)
     if c.kind == "typing" { return typing_moving(c)? }
     let lively = mode == "wind" || mode == "people"
-    let stage = if lively { match make(c.scene) { .Some(room) => crew(c.scene, room), .None => Stage.new(1) } } else { Stage.new(1) }
-    let n = c.frames
+    let stage = if !lively { Stage.new(1) } else if has_crew(c.scene) { card_crew(c.scene) } else { match make(c.scene) { .Some(room) => crew(c.scene, room), .None => Stage.new(1) } }
+    // The people of the pictures made for the cards walk a longer round, so their loop runs twice as long.
+    let n = if has_crew(c.scene) && c.frames == 24 { 48 } else { c.frames }
     let at = if lively { Moment { frame: 0, of: n, step: c.step, room: c.scene.clone() } } else { Moment {} }
-    let (full, w, b, ink, text_end) = card_parts(c, at, stage)
+    // A card whose picture moves is drawn once without it, and the picture is laid in for every drawing of the loop,
+    // its stone drawn once and only its people, flags and doves drawn again.
+    let layered = lively && c.kind != "header"
+    let (bare, w, b, ink, text_end) = card_parts(c, if layered { Moment { look: "layer", ..at.clone() } } else { at.clone() }, stage)
+    let none: Vec<Vec<V3>> = []
+    let (layers, lw) = if layered { moving_layers(c, max(b.w, b.h), n, c.step, stage) } else { (none, 0u64) }
+    let full = bare.clone()
+    if layered { lay_layer_v(mut full, w, b, layers[0], lw) }
     let before = if mode == "write" { paper_of(c).0 } else { card_parts(c, Moment { look: "sketch", ..at }, stage).0 }
     let h = full.len() / w
     let writing: u64 = if mode == "rose" { 18 } else { 16 }
@@ -712,7 +728,12 @@ pub fn card_moving(c: CardSpec) -> Vec<u8> needs { std.tasks.Tasks } fails { ima
     }
     if lively {
         for i in 1..n {
-            let (px, _, _) = card_at(c, Moment { frame: i, of: n, step: c.step, room: c.scene.clone() }, stage)
+            let px = if layered {
+                let one = bare.clone()
+                lay_layer_v(mut one, w, b, layers[i], lw)
+                ink.over(mut one, w, 0.08)
+                one
+            } else { card_at(c, Moment { frame: i, of: n, step: c.step, room: c.scene.clone() }, stage).0 }
             a.add(rgba(px, w), if i == n - 1 { 18 } else { c.step.to_u32() }, 12)?
         }
     }
@@ -755,14 +776,29 @@ fn Script.typed(sc: Script, p: f32, text_end: u64) -> Script {
 
 /// A picture of a room alone, as how much it darkens the bare paper at each dot, for the card builder page to lay into
 /// its cards without drawing the room again. The room fills a frame `side` dots across at its widest.
-pub fn scene_layer(c: CardSpec, side: f32) -> (Vec<V3>, u64) needs { std.tasks.Tasks } {
+pub fn scene_layer(c: CardSpec, side: f32) -> (Vec<V3>, u64) needs { std.tasks.Tasks } { scene_layer_at(c, side, Moment {}, Stage.new(1)) }
+
+/// The same picture as it is at moment `m` of its loop, with the people of `stage` in their places.
+pub fn scene_layer_at(c: CardSpec, side: f32, m: Moment, stage: Stage) -> (Vec<V3>, u64) needs { std.tasks.Tasks } {
+    let ppm = layer_ppm(c, side)
+    let .Some(room) = scene_room(c.scene, c, m, stage, ppm) else { return ([], 1) }
+    let (px, w, _) = layer_of(room, ppm)
+    (px, w)
+}
+
+/// The dots to the meter that make a room's picture `side` dots across at its widest.
+fn layer_ppm(c: CardSpec, side: f32) -> f32 needs { std.tasks.Tasks } {
     let zoom: f32 = 0.5
     let probe = match card_scene(c.scene, c, 0.25) {
         .Some(r) => r
         .None => make(c.scene) ?? rose_room(c.spokes)
     }
-    let ppm = side / max(probe.left + probe.right, probe.top + probe.bottom) / zoom
-    let .Some(room) = scene_room(c.scene, c, Moment {}, Stage.new(1), ppm) else { return ([], 1) }
+    side / max(probe.left + probe.right, probe.top + probe.bottom) / zoom
+}
+
+/// Draws a room alone and says how much it darkens the bare paper at each dot.
+fn layer_of(move room: Room, ppm: f32) -> (Vec<V3>, u64, Frame) needs { std.tasks.Tasks } {
+    let zoom: f32 = 0.5
     let d = draw(room, ppm)
     let w = (f(d.fr.w) * zoom).to_u64()
     let h = (f(d.fr.h) * zoom).to_u64()
@@ -776,7 +812,110 @@ pub fn scene_layer(c: CardSpec, side: f32) -> (Vec<V3>, u64) needs { std.tasks.T
         let q = px[i]
         px[i] = v3(min(q.x / max(b.x, 0.001), 1.0), min(q.y / max(b.y, 0.001), 1.0), min(q.z / max(b.z, 0.001), 1.0))
     }
-    (px, w)
+    (px, w, d.fr)
+}
+
+/// The first of a room's faces that is not where it was in the first drawing: everything from there on moves.
+fn first_change(a: [Tri], b: [Tri]) -> u64 {
+    let n = umin(a.len(), b.len())
+    for i in 0..n {
+        let p = a[i]
+        let q = b[i]
+        if p.a.sub(q.a).len() + p.b.sub(q.b).len() + p.c.sub(q.c).len() > 0.00001 { return i }
+    }
+    n
+}
+
+/// Marks the dots round every face from `from` on, a few dots wider, so their shadows and strokes come along.
+fn mark_moved(mut mask: Vec<bool>, w: u64, h: u64, tris: [Tri], from: u64, fr: Frame) {
+    let zoom: f32 = 0.5
+    let pad: f32 = 3.0
+    for i in from..tris.len() {
+        let t = tris[i]
+        let a = fr.sheet(t.a).mul(zoom)
+        let b = fr.sheet(t.b).mul(zoom)
+        let c = fr.sheet(t.c).mul(zoom)
+        let x0 = max(min(min(a.x, b.x), c.x) - pad, 0.0).to_u64()
+        let y0 = max(min(min(a.y, b.y), c.y) - pad, 0.0).to_u64()
+        let x1 = umin(max(max(max(a.x, b.x), c.x) + pad, 0.0).to_u64() + 1, w)
+        let y1 = umin(max(max(max(a.y, b.y), c.y) + pad, 0.0).to_u64() + 1, h)
+        for y in y0..y1 {
+            for x in x0..x1 {
+                let q = v2(f(x) + 0.5, f(y) + 0.5)
+                if in_tri(q, a, b, c) || near_seg(q, a, b, pad) || near_seg(q, b, c, pad) || near_seg(q, c, a, pad) { mask[y * w + x] = true }
+            }
+        }
+    }
+}
+
+fn cross2(o: V2, a: V2, b: V2) -> f32 { (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x) }
+fn in_tri(q: V2, a: V2, b: V2, c: V2) -> bool {
+    let d1 = cross2(q, a, b)
+    let d2 = cross2(q, b, c)
+    let d3 = cross2(q, c, a)
+    !((d1 < 0.0 || d2 < 0.0 || d3 < 0.0) && (d1 > 0.0 || d2 > 0.0 || d3 > 0.0))
+}
+fn near_seg(q: V2, a: V2, b: V2, r: f32) -> bool {
+    let d = b.sub(a)
+    let l = d.x * d.x + d.y * d.y
+    let t = if l > 0.0 { sat(((q.x - a.x) * d.x + (q.y - a.y) * d.y) / l) } else { 0.0 }
+    let p = v2(a.x + d.x * t - q.x, a.y + d.y * t - q.y)
+    p.x * p.x + p.y * p.y <= r * r
+}
+
+/// A room's picture for every drawing of its loop, as how much it darkens the paper. Only what moves is drawn again:
+/// the rest keeps the strokes of the first drawing, so the stone stays still while the people work and walk, and a
+/// moving picture stays small.
+pub fn moving_layers(c: CardSpec, side: f32, n: u64, step: u64, stage: Stage) -> (Vec<Vec<V3>>, u64) needs { std.tasks.Tasks } {
+    let ppm = layer_ppm(c, side)
+    let frames: Vec<Vec<V3>> = []
+    let first: Vec<Tri> = []
+    let w: u64 = 1
+    for i in 0..n {
+        let m = Moment { frame: i, of: n, step, room: c.scene.clone() }
+        let .Some(room) = scene_room(c.scene, c, m, stage, ppm) else { return ([], 1) }
+        let tris = room.kit.tris.clone()
+        let (px, lw, fr) = layer_of(room, ppm)
+        if i == 0 {
+            first = tris
+            w = lw
+            frames.push(px)
+            continue
+        }
+        let h = px.len() / w
+        let from = first_change(first, tris)
+        let mask = Vec.filled<bool>(w * h, false)
+        mark_moved(mut mask, w, h, first, from, fr)
+        mark_moved(mut mask, w, h, tris, from, fr)
+        let out = frames[0].clone()
+        for k in 0..w * h { if mask[k] { out[k] = px[k] } }
+        frames.push(out)
+    }
+    (frames, w)
+}
+
+/// Lays a picture made by `moving_layers` (`lw` dots wide) into the box on a card.
+pub fn lay_layer_v(mut px: Vec<V3>, w: u64, b: Box, layer: [V3], lw: u64) {
+    if lw == 0 || b.w <= 0.0 || layer.len() == 0 { return }
+    let lh = layer.len() / lw
+    let h = px.len() / w
+    let x0 = max(b.x, 0.0).to_u64()
+    let y0 = max(b.y, 0.0).to_u64()
+    let x1 = umin(max(b.x + b.w, 0.0).to_u64(), w)
+    let y1 = umin(max(b.y + b.h, 0.0).to_u64(), h)
+    for y in y0..y1 {
+        for x in x0..x1 {
+            let u = min(max((f(x) + 0.5 - b.x) / b.w * f(lw) - 0.5, 0.0), f(lw) - 1.001)
+            let v = min(max((f(y) + 0.5 - b.y) / b.h * f(lh) - 0.5, 0.0), f(lh) - 1.001)
+            let iu = u.to_u64()
+            let iv = v.to_u64()
+            let fu = u - f(iu)
+            let fv = v - f(iv)
+            let k = layer[iv * lw + iu].mul((1.0 - fu) * (1.0 - fv)).go(layer[iv * lw + iu + 1], fu * (1.0 - fv)).go(layer[(iv + 1) * lw + iu], (1.0 - fu) * fv).go(layer[(iv + 1) * lw + iu + 1], fu * fv)
+            let c = px[y * w + x]
+            px[y * w + x] = v3(c.x * k.x, c.y * k.y, c.z * k.z)
+        }
+    }
 }
 
 /// Lays a picture drawn by `scene_layer` (`lw` dots wide, as bytes of how much it lets through) into the box on a card.

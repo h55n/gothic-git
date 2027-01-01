@@ -122,3 +122,27 @@ pub fn draw_story(settings: [u8], data: [u8], mut out: [u8], layer: [u8], lw: u3
 }
 
 fn f32_of(n: u64) -> f32 { n.to_f32() }
+
+/// Where a card's picture goes, so the page can lay the moving picture of its room over it once the card has written
+/// itself in: left, top, width and height in dots of the card, each a 32-bit number in sixteenths of a dot, into `out`.
+/// Returns 1 when the card has a picture.
+@export("gc_box")
+pub fn scene_box(settings: [u8], data: [u8], mut out: [u8]) -> u32 {
+    let c = spec_of(settings, data)
+    let got: u32 = 0
+    provide { std.tasks.PoolTasks } {
+        let (_, _, b, _, _) = city.card_parts(c, city.Moment { look: "layer" }, city.Stage.new(1))
+        if out.len() >= 16 && b.w > 0.0 {
+            let vals = [b.x, b.y, b.w, b.h]
+            for k in 0..4 {
+                let v = (vals[k] * 16.0 + 0.5).to_u32()
+                out[k * 4] = (v & 255).to_u8()
+                out[k * 4 + 1] = ((v >> 8) & 255).to_u8()
+                out[k * 4 + 2] = ((v >> 16) & 255).to_u8()
+                out[k * 4 + 3] = ((v >> 24) & 255).to_u8()
+            }
+            got = 1
+        }
+    }
+    got
+}

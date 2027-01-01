@@ -167,6 +167,7 @@ a.button[aria-disabled="true"] { opacity: .45; pointer-events: none; }
 .plugins { grid-template-columns: 1fr; gap: 10px; }
 .plug { padding: 8px 10px; }
 .plug p { font-size: 13px; }
+#preview .pv img.life { position: absolute; mix-blend-mode: multiply; pointer-events: none; image-rendering: auto; }
 #preview .ext-img { display: block; margin: 8px auto; max-width: 100%; }
 @media (max-width: 1000px) {
   #made { height: auto; }
@@ -866,31 +867,62 @@ function sizer(handle, pv, c, tag) {
   handle.addEventListener('pointerup', () => { if (!s) return; const w = s.near || s.w; s = null; pv.classList.remove('sizing'); resizeTo(c, w) })
 }
 
-/** Plays a card's drawings on its canvases: the pen writing it in, then a rest, again and again while it is on screen. */
+/** The rooms whose people, flags and doves move, each drawn beforehand as a moving picture of the room alone. */
+const MOVING = new Set(['minster', 'chapel', 'spire', 'portal', 'library', 'cathedral', 'garden', 'harbor', 'court', 'market', 'glasshouse', 'opera', 'observatory'])
+
+/** Whether a card's room comes to life once it has written itself in, as it does in the README. */
+function lively(c) {
+  const motion = c.set.motion || STYLE.motion
+  return ['banner', 'stats', 'medallion'].includes(c.kind) && MOVING.has(c.set.scene) && motion === 'auto'
+}
+
+/** Plays a card's drawings on its canvases: the pen writing it in, then its people at work and its flags in the wind
+ *  for a while, as the README's moving card does, then the pen again, for as long as it is on screen. */
 function playerFor(canvases) {
-  let frames = [], w = 0, h = 0, i = 0, timer = 0, seen = false, stopped = false
+  let frames = [], w = 0, h = 0, i = 0, timer = 0, seen = false, stopped = false, life = null
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches
   const ctxs = canvases.map(cv => cv.getContext('2d'))
-  const show = k => { for (const ctx of ctxs) ctx.putImageData(frames[k], 0, 0) }
+  const overlays = []
+  const show = k => { for (const ctx of ctxs) ctx.putImageData(frames[k], 0, 0); for (const o of overlays) o.hidden = true }
+  const live = () => {
+    for (const ctx of ctxs) ctx.putImageData(life.bare, 0, 0)
+    for (const o of overlays) o.hidden = false
+  }
   const tick = () => {
     if (stopped || !frames.length) return
     if (!seen || still) { show(frames.length - 1); return }
+    if (i === frames.length) { if (life) { live(); i = 0; timer = setTimeout(tick, 16000); return } i = 0 }
     show(i)
     const last = i === frames.length - 1
-    i = last ? 0 : i + 1
-    timer = setTimeout(tick, last ? 2600 : 85)
+    i = last ? (life ? frames.length : 0) : i + 1
+    timer = setTimeout(tick, last ? (life ? 700 : 2600) : 85)
   }
   const io = new IntersectionObserver(es => { const was = seen; seen = es.some(e => e.isIntersecting); if (seen && !was) { clearTimeout(timer); i = 0; tick() } })
   for (const cv of canvases) io.observe(cv)
   return {
-    set(px, fw, fh, n) {
+    set(px, fw, fh, n, extra) {
       w = fw; h = fh
       for (const cv of canvases) { cv.width = w; cv.height = h }
       frames = []
       for (let k = 0; k < n; k++) frames.push(new ImageData(new Uint8ClampedArray(px.buffer, k * w * h * 4, w * h * 4), w, h))
+      for (const o of overlays.splice(0)) o.remove()
+      life = null
+      if (extra && extra.box && extra.bare && !still) {
+        life = { bare: new ImageData(extra.bare, w, h) }
+        const b = extra.box
+        for (const cv of canvases) {
+          const o = document.createElement('img')
+          o.className = 'life'; o.alt = ''; o.hidden = true; o.decoding = 'async'
+          o.onerror = () => { o.remove(); const k = overlays.indexOf(o); if (k >= 0) overlays.splice(k, 1); if (!overlays.length) life = null }
+          o.src = `layers/moving/${extra.scene}.png`
+          Object.assign(o.style, { left: `${b.x / w * 100}%`, top: `${b.y / h * 100}%`, width: `${b.w / w * 100}%`, height: `${b.h / h * 100}%` })
+          cv.parentNode.append(o)
+          overlays.push(o)
+        }
+      }
       clearTimeout(timer); i = 0; show(frames.length - 1); tick()
     },
-    stop() { stopped = true; clearTimeout(timer); io.disconnect() },
+    stop() { stopped = true; clearTimeout(timer); io.disconnect(); for (const o of overlays.splice(0)) o.remove() },
   }
 }
 
@@ -899,11 +931,12 @@ function draw(c, player) {
   const id = nextJob++
   const scene = PICTURED.has(c.kind) ? (c.set.scene || 'rose') : 'none'
   const scene2 = c.kind === 'header' ? (c.set.scene2 || scene) : 'none'
+  const moving = lively(c)
   waiting.set(id, got => {
     if (got.error) { $('status').textContent = got.error; return }
-    player.set(got.px, got.w, got.h, got.frames)
+    player.set(got.px, got.w, got.h, got.frames, moving ? { box: got.box, bare: got.bare, scene } : null)
   })
-  worker.postMessage({ id, settings: settings(c, true), facts: factLines(), scene, scene2, frames: 12 })
+  worker.postMessage({ id, settings: settings(c, true), facts: factLines(), scene, scene2, frames: 12, moving })
 }
 
 /** The style of the whole page: glass, first letters, frames, motion and the hand. */
@@ -1070,13 +1103,18 @@ function applyLink() {
   if (repoInfo.name === repo && repoInfo.has) {
     a.href = `https://github.com/${repo}/edit/${branch}/.github/workflows/gothic-git.yml`
     a.textContent = 'Update my README'
-    note.textContent = 'You already have the Gothic Git file. Press Copy the file, then Update my README, select all of the old text there, paste over it, and press Commit changes.'
+    note.textContent = 'You already have the Gothic Git file. This button copies the new one and opens the old: select all of it there, paste, and press Commit changes.'
     return
   }
   a.href = `https://github.com/${repo}/new/${branch}?${new URLSearchParams({ filename: '.github/workflows/gothic-git.yml', value: $('flow').textContent })}`
   a.textContent = 'Apply to my README'
-  note.textContent = st === 'checking' ? 'Looking at your repository…' : st === 'ok' ? `Ready for ${repo}, on its ${branch} branch.` : ''
+  note.textContent = st === 'checking' ? 'Looking at your repository…' : st === 'ok' ? `Ready for ${repo}. On GitHub press Commit changes; your cards appear in a few minutes.` : ''
 }
+// Updating an existing file: the button copies the new one as it opens the old.
+document.addEventListener('click', e => {
+  const a = e.target.closest && e.target.closest('#apply')
+  if (a && a.textContent === 'Update my README') navigator.clipboard?.writeText($('flow').textContent).catch(() => {})
+})
 
 /** Adds a card of a kind, with words to start from. */
 function addCard(kind) {

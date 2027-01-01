@@ -4,9 +4,17 @@
 
 # Gothic Git
 
-Gothic Git draws a whole GitHub README in one world: banners, stats, streaks, trophies, typing words, graphs, skill tiles and a visitor counter, as moving cards for the top of a README: cream paper, a broad pen, gothic buildings and rooms full of people, and a title written with a broad nib, its first letter illuminated in red and gold. Each card writes itself in, stroke by stroke, while its picture blooms out of the sketch. Then the flags fly, the bunting blows and the people walk.
+Gothic Git draws a whole GitHub README in one world: banners, stats, streaks, trophies, typing words, graphs, skill tiles and a visitor counter, on cream paper with a broad pen, among gothic buildings full of people. Each card writes itself in, stroke by stroke, while its picture blooms out of the sketch. Then the world comes to life: masons hammer at their blocks, a hauler draws stone up to the scaffold, monks and carters walk their rounds of the close, doves peck on the paving and wheel round the spires, and the flags and bunting blow.
 
 Every line, wash and letter is drawn by code written in [Blood](https://github.com/anomalyco/blood). No picture, font file or image generator is used. This README's own cards are drawn by this repository, from [`examples/readme/cards.conf`](examples/readme/cards.conf).
+
+### Yours in three steps
+
+1. Open **[h55n.github.io/gothic-git](https://h55n.github.io/gothic-git/)** and type your GitHub name. It reads your real figures from GitHub: every repository, your contribution calendar, your streaks, stars and followers.
+2. Pick one of four ready layouts, or drag, size and restyle the cards in the live README. A visitor counter is on already.
+3. Press **Apply to my README**, then **Commit changes** on the page GitHub opens. Within a minute the cards are in your profile README, and they redraw themselves every day.
+
+Nothing else to install or sign up for. Your own words in the README stay where they are, under the cards.
 
 <p align="center">
   <img src="examples/readme/numbers.png" width="495" alt="In numbers: 16 kinds of card, 16 scenes, 8 personas, 0 pixels drawn by JavaScript">
@@ -85,20 +93,23 @@ The site finds the persona in your work (the Archivist, the Cartographer, the Ar
 
 ## Moving cards
 
-Every card moves, as animated PNG, which GitHub shows moving in a README. First the card **writes itself in**: the pen lays down the title and the words stroke by stroke while the picture comes up out of its sketch. Then each picture moves in the way that suits it:
+Every card moves, as animated PNG, which GitHub shows moving in a README. First the card **writes itself in**: the pen lays down the title and the words stroke by stroke while the picture comes up out of its sketch. Then its world comes to life:
 
-- **The minster**, made for these cards, with twin spires, a crossing spire and a close decked for a feast day: every pennant and every string of bunting blows in the wind.
-- **A room of the city** comes alive: its flags fly, its water runs, its wheels turn, the people at work go about their business, and the walkers cross the room on their rounds.
-- **The rose window** draws itself, the finished glass spreading round over its own sketch like a clock's hand, as the site does while it loads.
-- **The pointed window and the portal** begin as pen sketches, and their washes bloom up from the ground, as the site's washes do.
-- **The chapel and the spire** fly their pennants in the wind.
+- **The minster**, made for these cards: masons hammer at their blocks in the yard by the aisle, a hauler draws a stone up to the scaffold and lets it down again, a monk with his books and a carter with his barrow walk their rounds of the close, somebody sweeps under the poles, doves peck on the paving and wheel round the three spires, and every pennant and string of bunting blows.
+- **The chapel**: a monk with a lantern goes round the close, a gardener waters the beds, a mason mends the front step and somebody sweeps.
+- **The spire**: a carter carries his sack round the tower while a mason works by the door, and doves circle the spire.
+- **The portal**: pilgrims cross before the great doors with flowers and baskets, and one kneels at them.
+- **A room of the city**: its flags fly, its water runs, its wheels turn, the people at work go about their business, and the walkers cross the room on their rounds.
+- **The rose window** draws itself, the finished glass spreading round over its sketch like a clock's hand, and **the pointed window** blooms up from the ground.
+
+Only what moves is drawn again. The stone, the glass and the paving keep the strokes of the first drawing, so the buildings stand still while the people work, and a moving card stays a few megabytes at most.
 
 | | |
 | --- | --- |
-| ![The minster writing itself in, its bunting blowing](examples/moving/banner-minster.png) | ![Rose window drawing itself](examples/moving/banner-rose.png) |
-| ![Moving stats card with the library](examples/moving/stats-library.png) | ![Chapel with its pennants in the wind](examples/moving/banner-chapel.png) |
+| ![The minster writing itself in, then its masons, hauler, monk and carter at work](examples/moving/banner-minster.png) | ![Rose window drawing itself](examples/moving/banner-rose.png) |
+| ![Moving stats card with the library](examples/moving/stats-library.png) | ![The chapel with its monk, gardener and mason](examples/moving/banner-chapel.png) |
 
-A moving room of the city takes the Action three to four minutes to draw, because every one of its 24 drawings models, lights and inks the whole room. The chapel takes about 25 seconds, the rose, window and portal a few. Set `motion = none` for a still card, `motion = write` for a card that only writes itself in, or fewer `frames` for a smaller file.
+A moving room of the city takes the Action a few minutes to draw; the minster, chapel, spire and portal about two. Set `motion = none` for a still card, `motion = write` for a card that only writes itself in, or fewer `frames` for a smaller file. On the site every preview does the same: it writes itself in, then its people go about their work.
 
 
 <p align="center"><img src="examples/readme/d-cards.png" width="840" alt="The cards"></p>

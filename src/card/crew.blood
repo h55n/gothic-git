@@ -1,0 +1,176 @@
+/// The people of the pictures made for the cards: masons at their blocks, a hauler drawing stone up a tower, monks
+/// and carters walking their rounds, a gardener, a sweeper, doves pecking on the paving and doves wheeling round the
+/// spires. Everybody works in a loop that closes on itself, so a moving card never jumps.
+namespace city
+
+/// Everybody who works in a picture made for the cards, dressed once for all the drawings of a loop.
+pub fn card_crew(scene: str) -> Stage needs { std.tasks.Tasks } {
+    let s = Stage.new(41)
+    match scene {
+        "minster" => {
+            let _ = s.dress(workman(1, UMBER, OLIVE, CRIMSON))
+            let _ = s.dress(workman(2, RUST, UMBER, MUSTARD))
+            let _ = s.dress(workman(5, OCHRE, UMBER, LAPIS))
+            let _ = s.dress(scholar(2, UMBER, IVORY))
+            let _ = s.dress(workman(3, SAND, OLIVE, TEAL))
+            let _ = s.dress(maid(4, LAPIS, CRIMSON, WHITE))
+        }
+        "chapel" => {
+            let _ = s.dress(scholar(4, UMBER, IVORY))
+            let _ = s.dress(maid(1, OLIVE, RUST, WHITE))
+            let _ = s.dress(workman(6, UMBER, OLIVE, CRIMSON))
+            let _ = s.dress(workman(7, SAND, UMBER, MUSTARD))
+        }
+        "spire" => {
+            let _ = s.dress(workman(8, RUST, UMBER, LAPIS))
+            let _ = s.dress(workman(9, OCHRE, OLIVE, CRIMSON))
+        }
+        "portal" => {
+            let _ = s.dress(cloaked(scholar(3, UMBER, IVORY), UMBER))
+            let _ = s.dress(lady(2, LAPIS, MUSTARD))
+            let _ = s.dress(workman(4, SAND, UMBER, CRIMSON))
+        }
+        _ => {}
+    }
+    s
+}
+
+/// How long one loop of a picture made for the cards lasts, in seconds, when it has people in it.
+pub fn crew_seconds() -> f32 { 8.0 }
+
+/// Somebody walking once round a ring of `rx` by `rz` meters about (`cx`, `cz`), starting `from` of the way round,
+/// `dir` 1 for one way and -1 for the other. The pace is worked out so the feet come back where they started.
+fn Kit.rounds(mut k: Kit, stage: Stage, who: u32, d: Doing, t: f32, cx: f32, y: f32, cz: f32, rx: f32, rz: f32, from: f32, dir: f32) {
+    // Equal steps along the ring, not equal angles, so nobody hurries round the ends.
+    let n: u64 = 96
+    let lens: Vec<f32> = [0.0]
+    let total: f32 = 0.0
+    for i in 0..n {
+        let a = f(i) / f(n) * TAU
+        let b = f(i + 1) / f(n) * TAU
+        total = total + v2(rx * (cos(b) - cos(a)), rz * (sin(b) - sin(a))).len()
+        lens.push(total)
+    }
+    let u0 = t + from
+    let u = u0 - std.f32.floor(u0)
+    let want = u * total
+    let i: u64 = 0
+    while i + 1 < n && lens[i + 1] < want { i = i + 1 }
+    let q = (want - lens[i]) / max(lens[i + 1] - lens[i], 0.0001)
+    let a = (f(i) + q) / f(n) * TAU * dir
+    let p = v3(cx + rx * cos(a), y, cz + rz * sin(a))
+    let go = v3(-rx * sin(a) * dir, 0.0, rz * cos(a) * dir)
+    let size = stage.folk[who.to_u64()].body.tall / 1.75
+    let cycles = max(std.f32.floor(total / (STRIDE * 1.75 * size) + 0.5), 1.0)
+    let gait = total / (cycles * STRIDE * 1.75 * size)
+    k.somebody(stage, who, Doing { gait: min(gait, 1.2), ..d }, u * cycles, shift(p.x, p.y, p.z).then(turn_y(std.f32.atan2(go.x, go.z))))
+}
+
+/// Somebody walking from `a` to `b` and back again along x, turning at each end.
+fn Kit.to_and_fro(mut k: Kit, stage: Stage, who: u32, d: Doing, t: f32, a: f32, b: f32, y: f32, z: f32, from: f32) {
+    let u0 = t + from
+    let u = u0 - std.f32.floor(u0)
+    let out = u < 0.5
+    let h = if out { u * 2.0 } else { (u - 0.5) * 2.0 }
+    let x = if out { mix(a, b, h) } else { mix(b, a, h) }
+    let size = stage.folk[who.to_u64()].body.tall / 1.75
+    let len = abs(b - a)
+    let cycles = max(std.f32.floor(len / (STRIDE * 1.75 * size) + 0.5), 1.0)
+    let gait = len / (cycles * STRIDE * 1.75 * size)
+    let faces: f32 = if (b > a) == out { PI * 0.5 } else { -PI * 0.5 }
+    k.somebody(stage, who, Doing { gait: min(gait, 1.2), ..d }, h * cycles, shift(x, y, z).then(turn_y(faces)))
+}
+
+/// Somebody at work in one place, facing (`tx`, `tz`).
+fn Kit.at_work(mut k: Kit, stage: Stage, who: u32, d: Doing, t: f32, x: f32, y: f32, z: f32, tx: f32, tz: f32) {
+    k.somebody(stage, who, d, t, shift(x, y, z).then(turn_y(facing(x, z, tx, tz))))
+}
+
+/// A dove wheeling round a ring of radius `r` about (`cx`, `cz`) at height `y`, beating its wings as it goes.
+fn Kit.wheeling(mut k: Kit, t: f32, cx: f32, y: f32, cz: f32, r: f32, from: f32, s: f32) {
+    let a = (t + from) * TAU
+    let p = v3(cx + r * cos(a), y + 0.5 * sin(a * 2.0), cz + r * sin(a))
+    k.dove(p, s, std.f32.atan2(-sin(a), cos(a)), 0.95 * sin((t + from) * TAU * 6.0))
+}
+
+/// A block of dressed stone on the paving, where a mason works.
+fn Kit.ashlar(mut k: Kit, x: f32, y: f32, z: f32, w: f32, h: f32, d: f32) {
+    let look = k.look
+    k.look = STONE
+    k.box(x - w * 0.5, y, z - d * 0.5, x + w * 0.5, y + h, z + d * 0.5)
+    k.look = look
+}
+
+/// Puts the people of a picture made for the cards into it, as they are at `t` of the loop.
+pub fn Kit.crew_at(mut k: Kit, scene: str, stage: Stage, t: f32) {
+    if stage.folk.len() == 0 { return }
+    let look = k.look
+    let dye = k.dye
+    let g: f32 = 0.06
+    match scene {
+        "minster" => {
+            // The masons' yard on the paving beside the south aisle: two at their blocks, a crate and a sack of lime.
+            k.ashlar(7.7, g, -7.0, 1.2, 0.62, 0.8)
+            k.ashlar(8.2, g, -9.8, 0.9, 0.5, 0.7)
+            k.crate(8.6, g, -4.4, 0.7, 0.6, 0.3)
+            k.sack(8.5, g, -5.5, 0.55, 0.6, SAND)
+            k.at_work(stage, 0, Doing { act: .Hammer, far: 0.68 }, t * 4.0, 6.75, g, -7.0, 7.7, -7.0)
+            k.at_work(stage, 1, Doing { act: .Hammer, far: 0.56 }, t * 4.0 + 0.35, 8.2, g, -8.95, 8.2, -9.8)
+            // A hauler at the south tower drawing a stone up its face on a rope, and the ladder to the scaffold.
+            let back = k.put(shift(4.4, g, 0.3))
+            k.ladder(-1.0, 0.0, 6.2, 1.5)
+            k.at = back
+            // The hauler draws a stone up to the scaffold by the tower door, and lets it down again.
+            let up = 0.5 - 0.5 * cos(t * TAU)
+            k.ashlar(4.4, mix(0.1, 2.6, up), 1.2, 0.6, 0.45, 0.5)
+            k.look = WOOD
+            k.dye = 0
+            k.box(3.2, 3.6, 0.35, 5.6, 3.75, 1.5)
+            k.at_work(stage, 2, Doing { act: .Haul, far: 3.6, high: 1.7 }, t * 4.0, 4.4, g, 2.9, 4.4, 1.2)
+            // A monk with his books and a carter with his barrow walking their rounds of the close, one each way.
+            k.rounds(stage, 3, holding(Act.Stroll, Prop.Books, CRIMSON), t, 2.2, g, 4.6, 3.0, 0.9, 0.0, 1.0)
+            k.rounds(stage, 4, holding(Act.Stroll, Prop.Cart, UMBER), t, 2.2, g, 4.6, 3.0, 0.9, 0.5, -1.0)
+            // Somebody sweeping under the south pole, and doves on the paving and over the towers.
+            k.at_work(stage, 5, doing(Act.Sweep), t * 4.0, 7.0, g, 3.4, 8.2, 4.6)
+            k.beast(Doing { act: .Doves, far: 0.9, high: 6.0, dye: 3 }, t * 2.0, shift(3.2, g, 5.0))
+            k.wheeling(t, -4.4, 17.0, -1.2, 2.6, 0.0, 1.5)
+            k.wheeling(t, 4.4, 18.5, -1.2, 2.2, 0.45, 1.5)
+            k.wheeling(t, 0.0, 20.5, -9.5, 2.8, 0.7, 1.5)
+        }
+        "chapel" => {
+            // A monk with a lantern going round the close, a gardener at the beds, masons mending the front.
+            k.rounds(stage, 0, holding(Act.Stroll, Prop.Lantern, MUSTARD), t, -5.0, g, -4.2, 1.3, 4.2, 0.0, 1.0)
+            k.look = EARTH
+            k.box(3.7, g, -9.6, 4.6, g + 0.05, -5.8)
+            k.at_work(stage, 1, doing(Act.Water), t * 2.0, 3.9, g, -5.0, 3.9, -7.0)
+            k.ashlar(3.4, g, 1.6, 1.0, 0.6, 0.7)
+            k.at_work(stage, 2, Doing { act: .Hammer, far: 0.66 }, t * 4.0, 3.4, g, 2.5, 3.4, 1.6)
+            k.crate(-3.6, g, 2.4, 0.7, 0.6, 0.2)
+            k.at_work(stage, 3, doing(Act.Sweep), t * 4.0, -2.6, g, 1.8, -1.0, 2.2)
+            k.beast(Doing { act: .Doves, far: 0.8, high: 5.0, dye: 5 }, t * 2.0, shift(1.6, g, 2.6))
+            k.wheeling(t, 0.0, 14.5, -10.9, 2.0, 0.2, 1.4)
+        }
+        "spire" => {
+            // A carter goes round the tower with a sack; a mason works at a block by the door.
+            k.rounds(stage, 0, holding(Act.Stroll, Prop.Sack, SAND), t, 0.0, g, 0.0, 2.75, 2.75, 0.0, 1.0)
+            k.ashlar(2.5, g, -2.4, 0.8, 0.5, 0.7)
+            k.at_work(stage, 1, Doing { act: .Hammer, far: 0.56 }, t * 4.0, 2.5, g, -1.6, 2.5, -2.4)
+            k.wheeling(t, 0.0, 22.0, 0.0, 2.4, 0.0, 1.5)
+            k.wheeling(t, 0.0, 19.5, 0.0, 3.0, 0.55, 1.5)
+        }
+        "portal" => {
+            // Pilgrims crossing before the doors, and one kneeling at them.
+            let y: f32 = -0.4
+            k.at_work(stage, 0, doing(Act.Kneel), t * 2.0, 0.0, y, 0.9, 0.0, -1.0)
+            k.to_and_fro(stage, 1, holding(Act.Stroll, Prop.Flowers, CRIMSON), t, -3.8, 3.8, y, 1.7, 0.0)
+            k.to_and_fro(stage, 2, holding(Act.Stroll, Prop.Basket, UMBER), t, 3.6, -3.6, y, 2.3, 0.25)
+            k.beast(Doing { act: .Doves, far: 0.6, high: 4.0, dye: 9 }, t * 2.0, shift(-2.6, y, 1.2))
+        }
+        _ => {}
+    }
+    k.look = look
+    k.dye = dye
+}
+
+/// Whether a picture made for the cards has people of its own.
+pub fn has_crew(scene: str) -> bool { scene == "minster" || scene == "chapel" || scene == "spire" || scene == "portal" }
