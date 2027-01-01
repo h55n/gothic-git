@@ -125,7 +125,8 @@ a.button[aria-disabled="true"] { opacity: .45; pointer-events: none; }
 .steps li { margin: 6px 0; }
 #make { width: min(1480px, calc(100vw - 24px)); position: relative; left: 50%; transform: translateX(-50%); }
 /* The studio: one window, the README in the middle, everything else in a side panel. */
-#made { display: flex; flex-direction: column; gap: 10px; height: calc(100vh - 54px); padding: 10px 0; }
+[hidden] { display: none !important; }
+#made { scroll-margin-top: 54px; display: flex; flex-direction: column; gap: 10px; height: calc(100vh - 54px); padding: 10px 0; }
 #made[hidden] { display: none; }
 .bar { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 18px; align-items: center; background: var(--paper2); border: 1px solid var(--line); border-radius: 4px; padding: 8px 14px; }
 .bar .who h3 { font-size: 26px; margin: 0; line-height: 1.1; color: var(--red); }
@@ -325,6 +326,7 @@ const KINDS = {
   tiles: { label: 'Skill tiles', width: 840, fields: ['title', 'items'] },
   badge: { label: 'Badge', width: 0, fields: ['title', 'text', 'glass'] },
 }
+const SHAPE = { header: [1000, 220], banner: [840, 260], stats: [495, 195], pin: [495, 150], langs: [495, 170], activity: [840, 200], list: [495, 170], quote: [840, 200], divider: [840, 44], medallion: [300, 300], streak: [495, 195], trophies: [840, 190], typing: [840, 70], graph: [840, 240], tiles: [840, 200], badge: [300, 40] }
 const PICTURED = new Set(['header', 'banner', 'stats', 'medallion'])
 const LABELS = { title: 'Title', text: 'Words (for typing words, one line each, separated by ;)', note: 'Red line at the foot', scene: 'Picture', scene2: 'Picture at the right', side: 'Picture stands at', stats: 'Figures, as Label=value;Label=value', langs: 'Languages', items: 'Items, separated by ;', glass: 'Glass', repo: 'Repository' }
 const BLURB = { header: 'name and two pictures', banner: 'a building or a room', stats: 'figures beside a picture', pin: 'one repository', langs: 'languages as washes', activity: 'your year in glass', list: 'tools or links', quote: 'a quotation', divider: 'between sections', medallion: 'a round picture', streak: 'current and longest', trophies: 'a shelf of shields', typing: 'words that type', graph: 'the last month', tiles: 'skills as tiles', badge: 'a small label' }
@@ -704,6 +706,10 @@ function render() {
     const body = document.createElement('div'); body.className = 'body'
     const fields = document.createElement('div'); fields.className = 'fields'
     const shown = document.createElement('canvas')
+    // Until its drawings arrive, a card holds its own shape in plain paper, so the README does not jump.
+    const [pw, ph] = [c.width || (SHAPE[c.kind] || [840, 200])[0], c.height || (SHAPE[c.kind] || [840, 200])[1]]
+    shown.width = pw; shown.height = ph
+    const g = shown.getContext('2d'); if (g && g.fillRect) { g.fillStyle = '#efe6d3'; g.fillRect(0, 0, pw, ph) }
     previewCanvas.set(c, shown)
     const player = playerFor([shown])
     players.add(player)
