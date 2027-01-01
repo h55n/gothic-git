@@ -1,6 +1,10 @@
 <!doctype html>
 <html lang="en">
 <head>
+<script>
+  // The site now lives at gothicgit.github.io; the old address sends people on, keeping the name they asked for.
+  if (location.hostname === 'h55n.github.io') location.replace('https://gothicgit.github.io/' + location.search + location.hash)
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#efe6d3">
@@ -1185,7 +1189,7 @@ function write() {
   if (outside.length) lines.push(`<p align="center">\n${outside.map(u => `  <img src="${u}" alt="">`).join('\n')}\n</p>`)
   lines.push(...extra)
   $('readme').textContent = `<!-- gothic-git:start -->\n${lines.join('\n\n')}\n<!-- gothic-git:end -->\n\n(Everything you already had in your README stays here, under the cards.)\n`
-  const conf = [`# ${persona.name}, laid out as ${(LAYOUTS.find(l => l.id === layoutId) || LAYOUTS[0]).name}. Made at h55n.github.io/gothic-git`,
+  const conf = [`# ${persona.name}, laid out as ${(LAYOUTS.find(l => l.id === layoutId) || LAYOUTS[0]).name}. Made at gothicgit.github.io`,
     `seed = ${STYLE.seed}`, `glass = ${STYLE.glass}`, `initial = ${STYLE.initial}`, `frame = ${STYLE.frame}`, `motion = ${STYLE.motion}`]
   if (plugins.gothic && counterUrl) conf.push(`counter = ${counterUrl}`, `counter_look = ${counterLook}`, `counter_label = ${counterLabel}`)
   if (outside.length) conf.push(`extra = ${outside.join(';')}`)

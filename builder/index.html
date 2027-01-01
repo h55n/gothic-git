@@ -45,7 +45,7 @@
 </head>
 <body>
 <h1><b>G</b>othic Cards</h1>
-<p class="lead">Paste your GitHub name and get a whole README of cards drawn in ink and watercolor. The full site is at <a href="https://h55n.github.io/gothic-git/">h55n.github.io/gothic-git</a>. Change any card, turn it off, or add more. Every line of every card is drawn by Blood code, here in your browser and again by the Action that keeps them fresh.</p>
+<p class="lead">Paste your GitHub name and get a whole README of cards drawn in ink and watercolor. The full site is at <a href="https://gothicgit.github.io/">gothicgit.github.io</a>. Change any card, turn it off, or add more. Every line of every card is drawn by Blood code, here in your browser and again by the Action that keeps them fresh.</p>
 
 <div class="row">
   <input id="who" placeholder="Your GitHub name" autocomplete="off" spellcheck="false">
@@ -262,7 +262,7 @@ function write() {
     if (w === 495 && on[i + 1] && KINDS[on[i + 1].kind].width === 495) { lines.push(`<p align="center">\n  ${img(c)}\n  ${img(on[i + 1])}\n</p>`); i++; continue }
     lines.push(`<p align="center">\n  ${img(c)}\n</p>`)
   }
-  lines.push(`<p align="center"><sub>Cards drawn in ink and watercolor. The full site is at <a href="https://h55n.github.io/gothic-git/">h55n.github.io/gothic-git</a>.</sub></p>`)
+  lines.push(`<p align="center"><sub>Cards drawn in ink and watercolor. The full site is at <a href="https://gothicgit.github.io/">gothicgit.github.io</a>.</sub></p>`)
   $('readme').textContent = lines.join('\n\n') + '\n'
   const conf = ['# Gothic cards. Each [name.png] is one card; the Action fills `auto` and {slots} from GitHub.', 'seed = 7', '']
   for (const c of on) conf.push(`[${c.file}]`, settings(c, false), '')

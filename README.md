@@ -1,6 +1,6 @@
 <p align="center"><img src="examples/readme/hero.png" width="840" alt="Gothic Git: moving cards for your GitHub README, drawn in ink and watercolor by Blood code"></p>
 
-<p align="center"><b><a href="https://h55n.github.io/gothic-git/">Make yours</a></b> · <a href="#put-a-card-in-your-readme">Put a card in</a> · <a href="#the-cards">The cards</a> · <a href="#all-in-one-world">All in one world</a> · <a href="#a-visitor-counter-of-our-own">Visitor counter</a> · <a href="#how-it-is-made">How it is made</a></p>
+<p align="center"><b><a href="https://gothicgit.github.io/">Make yours</a></b> · <a href="#put-a-card-in-your-readme">Put a card in</a> · <a href="#the-cards">The cards</a> · <a href="#all-in-one-world">All in one world</a> · <a href="#a-visitor-counter-of-our-own">Visitor counter</a> · <a href="#how-it-is-made">How it is made</a></p>
 
 # Gothic Git
 
@@ -10,7 +10,7 @@ Every line, wash and letter is drawn by code written in [Blood](https://github.c
 
 ### Yours in three steps
 
-1. Open **[h55n.github.io/gothic-git](https://h55n.github.io/gothic-git/)** and type your GitHub name. It reads your real figures from GitHub: every repository, your contribution calendar, your streaks, stars and followers.
+1. Open **[gothicgit.github.io](https://gothicgit.github.io/)** and type your GitHub name. It reads your real figures from GitHub: every repository, your contribution calendar, your streaks, stars and followers.
 2. Pick one of four ready layouts, or drag, size and restyle the cards in the live README. A visitor counter is on already.
 3. Press **Apply to my README**, then **Commit changes** on the page GitHub opens. Within a minute the cards are in your profile README, and they redraw themselves every day.
 
@@ -27,7 +27,7 @@ Nothing else to install or sign up for. Your own words in the README stay where 
 
 A profile README is the README of the repository named after you: `YOU/YOU`. GitHub shows it at the top of your profile page.
 
-**One tap:** open the [site](https://h55n.github.io/gothic-git/), type your name, pick a layout, and press **Apply to my README**. GitHub opens a new file, `.github/workflows/gothic-git.yml`, already filled in; press **Commit changes**. That one file holds every card's settings. It draws the cards onto a branch named `gothic-cards`, lays them into your `README.md` between two hidden markers, and does it again every day so your figures stay fresh. Whatever you already wrote in your README stays, under the cards; move the markers and the cards move with them:
+**One tap:** open the [site](https://gothicgit.github.io/), type your name, pick a layout, and press **Apply to my README**. GitHub opens a new file, `.github/workflows/gothic-git.yml`, already filled in; press **Commit changes**. That one file holds every card's settings. It draws the cards onto a branch named `gothic-cards`, lays them into your `README.md` between two hidden markers, and does it again every day so your figures stay fresh. Whatever you already wrote in your README stays, under the cards; move the markers and the cards move with them:
 
 ```markdown
 <!-- gothic-git:start -->
@@ -75,7 +75,7 @@ On a profile, `auto` and the `{slots}` fill in from you, from GitHub's own figur
 
 ## Make a whole README
 
-Open the site at **[h55n.github.io/gothic-git](https://h55n.github.io/gothic-git/)** (its source is in [`docs/`](docs/)) and type your GitHub name. It reads your profile, every one of your repositories and your contribution calendar, and lays out a whole README in the first of four layouts:
+Open the site at **[gothicgit.github.io](https://gothicgit.github.io/)** (its source is in [`docs/`](docs/)) and type your GitHub name. It reads your profile, every one of your repositories and your contribution calendar, and lays out a whole README in the first of four layouts:
 
 | Layout | What it holds |
 | --- | --- |
