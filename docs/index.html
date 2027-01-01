@@ -375,9 +375,9 @@ async function make() {
     const stars = own.reduce((n, r) => n + r.stargazers_count, 0)
     const years = Math.max(0, Math.floor((Date.now() - new Date(u.created_at)) / 3.156e10))
     recent = { ...cal, stars, years, forks, langs: langs.length }
-    facts = { user, name: clean(u.name || user), description: clean(u.bio), followers: u.followers, repos: u.public_repos, total_stars: stars,
+    facts = { user, name: clean(u.name || user), description: clean(u.bio), followers: fmt(u.followers), repos: fmt(u.public_repos), total_stars: fmt(stars),
       user_languages: langs.map(([k, v]) => `${k}=${v}`).join(';'),
-      contributions_total: cal.total, streak: cal.streak, longest_streak: cal.longest, busiest_day: cal.busiest, active_days: cal.active,
+      contributions_total: fmt(cal.total), streak: cal.streak, longest_streak: cal.longest, busiest_day: fmt(cal.busiest), active_days: cal.active,
       contributions: cal.list.join(',') }
     for (const r of own.slice(0, 60)) {
       const p = r.full_name

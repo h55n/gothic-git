@@ -47,6 +47,8 @@ repo="${GITHUB_REPOSITORY:-}"
 if [ -n "$repo" ] && command -v gh >/dev/null && [ -n "${GH_TOKEN:-}" ]; then
     owner="${repo%%/*}"
     fact() { [ -n "$2" ] && [ "$2" != null ] && printf '%s = %s\n' "$1" "$(printf '%s' "$2" | tr '\n' ' ')" >> "$data" || true; }
+    # Big numbers with commas, as GitHub writes them: 3,572 and not 3572.
+    commas() { printf '%s' "$1" | sed ':a;s/\([0-9]\)\([0-9]\{3\}\)\($\|,\)/\1,\2\3/;ta'; }
     if info=$(gh api "repos/$repo" 2>/dev/null); then
         fact name "$(echo "$info" | jq -r .name)"
         fact description "$(echo "$info" | jq -r '.description // empty')"
@@ -62,14 +64,14 @@ if [ -n "$repo" ] && command -v gh >/dev/null && [ -n "${GH_TOKEN:-}" ]; then
     fi
     if user=$(gh api "users/$owner" 2>/dev/null); then
         fact user "$owner"
-        fact followers "$(echo "$user" | jq -r .followers)"
-        fact repos "$(echo "$user" | jq -r .public_repos)"
+        fact followers "$(commas "$(echo "$user" | jq -r .followers)")"
+        fact repos "$(commas "$(echo "$user" | jq -r .public_repos)")"
         all_repos=$(mktemp)
         for page in 1 2 3; do
             gh api "users/$owner/repos?per_page=100&page=$page" 2>/dev/null >> "$all_repos" || true
         done
         # Stars on their own repositories, as GitHub counts them on a profile; forks of others' work are left out.
-        fact total_stars "$(jq -s 'add // [] | map(select(.fork | not) | .stargazers_count) | add // 0' "$all_repos")"
+        fact total_stars "$(commas "$(jq -s 'add // [] | map(select(.fork | not) | .stargazers_count) | add // 0' "$all_repos")")"
         # Languages across their own repositories, weighed by size, for a profile's languages card.
         fact user_languages "$(jq -rs 'add // [] | map(select(.fork | not) | select(.language != null)) | group_by(.language) | map({k: .[0].language, v: (map(.size + 1) | add)}) | sort_by(-.v) | map("\(.k)=\(.v)") | join(";")' "$all_repos")"
         rm -f "$all_repos"
@@ -77,12 +79,12 @@ if [ -n "$repo" ] && command -v gh >/dev/null && [ -n "${GH_TOKEN:-}" ]; then
             days=$(gh api graphql -f login="$owner" -f query='query($login: String!) { user(login: $login) { contributionsCollection { contributionCalendar { totalContributions weeks { contributionDays { contributionCount } } } } } }' 2>/dev/null || true)
             if [ -n "$days" ]; then
                 fact contributions "$(echo "$days" | jq -r '[.data.user.contributionsCollection.contributionCalendar.weeks[].contributionDays[].contributionCount] | map(tostring) | join(",")')"
-                fact contributions_total "$(echo "$days" | jq -r .data.user.contributionsCollection.contributionCalendar.totalContributions)"
+                fact contributions_total "$(commas "$(echo "$days" | jq -r .data.user.contributionsCollection.contributionCalendar.totalContributions)")"
                 # Streaks and the busiest day, so a card drawn in Blood can stand in for a streak service.
                 counts=$(echo "$days" | jq -c '[.data.user.contributionsCollection.contributionCalendar.weeks[].contributionDays[].contributionCount]')
                 fact streak "$(echo "$counts" | jq '(. | reverse) as $d | ($d | if .[0] == 0 then .[1:] else . end) | (index([0]) // length)')"
                 fact longest_streak "$(echo "$counts" | jq 'reduce .[] as $c ({run: 0, best: 0}; if $c > 0 then .run += 1 | .best = ([.best, .run] | max) else .run = 0 end) | .best')"
-                fact busiest_day "$(echo "$counts" | jq 'max // 0')"
+                fact busiest_day "$(commas "$(echo "$counts" | jq 'max // 0')")"
                 fact active_days "$(echo "$counts" | jq 'map(select(. > 0)) | length')"
             fi
         fi
