@@ -123,6 +123,60 @@ a.button[aria-disabled="true"] { opacity: .45; pointer-events: none; }
 .out { display: grid; gap: 18px; }
 .out pre { white-space: pre-wrap; word-break: break-word; background: var(--paper2); border: 1px solid var(--line); padding: 12px; font-size: 13px; line-height: 1.45; max-height: 360px; overflow: auto; margin: 6px 0 0; }
 .steps li { margin: 6px 0; }
+#make { width: min(1480px, calc(100vw - 24px)); position: relative; left: 50%; transform: translateX(-50%); }
+/* The studio: one window, the README in the middle, everything else in a side panel. */
+#made { display: flex; flex-direction: column; gap: 10px; height: calc(100vh - 54px); padding: 10px 0; }
+#made[hidden] { display: none; }
+.bar { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 18px; align-items: center; background: var(--paper2); border: 1px solid var(--line); border-radius: 4px; padding: 8px 14px; }
+.bar .who h3 { font-size: 26px; margin: 0; line-height: 1.1; color: var(--red); }
+.bar .who .note select { font-size: 14px; padding: 2px 6px; margin-left: 4px; }
+.bar .facts { display: flex; gap: 14px; }
+.bar .facts div { border-left: 3px solid var(--gold); padding: 0 8px; }
+.bar .facts b { font-size: 20px; }
+.bar .facts span { font-size: 12px; display: block; max-width: 7.5em; line-height: 1.2; }
+.bar .put { display: grid; gap: 2px; justify-items: end; }
+.bar .put input { width: 170px; font-size: 15px; padding: 7px 8px; }
+.bar .put .note { margin: 0; font-size: 13px; max-width: 30em; text-align: right; }
+.studio { flex: 1; min-height: 0; display: grid; grid-template-columns: 390px minmax(0, 1fr); gap: 12px; align-items: stretch; }
+.side { display: flex; flex-direction: column; min-height: 0; background: var(--paper2); border: 1px solid var(--line); border-radius: 4px; }
+.tabs { display: flex; border-bottom: 1px solid var(--line); }
+.tabs button { flex: 1; background: transparent; color: var(--faint); border-radius: 0; font-size: 15px; min-height: 40px; padding: 6px 4px; border-bottom: 3px solid transparent; }
+.tabs button:hover { background: rgba(122, 20, 24, .05); color: var(--red); }
+.tabs button[aria-selected="true"] { color: var(--red); border-bottom-color: var(--red); }
+.tab { flex: 1; overflow: auto; padding: 10px 12px; }
+.tab > .note { margin: 0 0 10px; }
+.readme-pane { position: static; max-height: none; min-height: 0; overflow: auto; }
+.pane-head .right { margin-left: auto; }
+.layouts { grid-template-columns: 1fr 1fr; gap: 10px; margin: 0; }
+.layouts button { padding: 8px; }
+.layouts button span { font-size: 13px; line-height: 1.3; }
+.wire { height: 70px; padding: 4px; gap: 2px; margin-bottom: 6px; }
+.wire i { height: 6px; } .wire i.tall { height: 12px; } .wire i.thin { height: 2px; }
+.style { flex-direction: column; align-items: stretch; background: none; border: 0; padding: 0; }
+.style select { width: 100%; }
+.palette { gap: 6px; }
+.palette button { font-size: 13px; min-height: 32px; padding: 3px 8px; }
+.card { margin: 6px 0; padding: 6px 8px; cursor: pointer; }
+.card header { margin: 0; gap: 6px; flex-wrap: nowrap; }
+.card header .name { font-size: 16px; line-height: 1.2; }
+.card header .name small { display: none; }
+.card header button.quiet { min-height: 30px; padding: 2px 8px; font-size: 13px; }
+.card .body { display: none; margin-top: 8px; cursor: default; }
+.card.sel .body { display: grid; }
+.plugins { grid-template-columns: 1fr; gap: 10px; }
+.plug { padding: 8px 10px; }
+.plug p { font-size: 13px; }
+#preview .ext-img { display: block; margin: 8px auto; max-width: 100%; }
+@media (max-width: 1000px) {
+  #made { height: auto; }
+  .bar { grid-template-columns: 1fr; }
+  .bar .put { justify-items: start; } .bar .put .note { text-align: left; }
+  .bar .facts { flex-wrap: wrap; }
+  .studio { grid-template-columns: 1fr; }
+  .side { max-height: 70vh; }
+  .readme-pane { max-height: 80vh; }
+}
+
 .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: 18px; }
 .gallery figure { margin: 0; }
 .gallery img { width: 100%; height: auto; display: block; box-shadow: 0 1px 6px rgba(60, 40, 20, .2); }
@@ -160,53 +214,52 @@ footer { margin: 60px 0 30px; font-size: 15px; color: var(--faint); text-align: 
 
   <div id="make">
     <div id="made" hidden>
-      <div class="rule"><h2>Your persona</h2></div>
-      <div class="persona">
-        <div>
+      <div class="bar">
+        <div class="who">
           <h3 id="pname"></h3>
-          <div id="pmotto"></div>
-          <p class="why" id="pwhy"></p>
-          <label class="note">Not you? Pick another <select id="pick"></select></label>
-          <div class="honours" id="phon"></div>
+          <div class="note"><span id="pmotto"></span> <label>Not you? <select id="pick" aria-label="Persona"></select></label></div>
+          <div class="honours" id="phon" hidden></div><p class="why" id="pwhy" hidden></p>
         </div>
         <div class="facts" id="pfacts"></div>
-      </div>
-
-      <div class="rule"><h2>Pick a layout</h2></div>
-      <p class="lead">Each layout is a whole README, ready to use as it is. Pick one, then change anything you like: drag cards in the README on the right to move them, pull a card's right edge to size it, and click a card to change its words.</p>
-      <div class="layouts" id="layouts" role="radiogroup" aria-label="Layouts"></div>
-
-      <div class="rule"><h2>Your cards</h2></div>
-      <div class="style" id="style"></div>
-      <div class="palette" id="palette" aria-label="Add a card"></div>
-      <div class="studio">
-        <div id="cardlist"></div>
-        <aside class="readme-pane"><div class="pane-head"><b>Your README</b><span class="note">as GitHub will show it</span></div><div id="preview"></div></aside>
-      </div>
-
-      <div class="rule"><h2>Visitor counter and outside add-ons</h2></div>
-      <p class="lead">Stats, streaks, trophies, typing words, the activity graph and skill tiles are all Gothic Git cards above, drawn by Blood. Only a visitor counter has to run somewhere, because it counts each visit as it happens. The Gothic Git counter is a tiny worker you can put on Cloudflare for free in a few minutes; its numbers are written in the cards' own letters. The outside services are here too, set in parchment, red ink and gold, if you want them.</p>
-      <div class="plugins" id="plugins"></div>
-
-      <div class="rule"><h2>Put it on your profile</h2></div>
-      <div class="apply">
-        <div>
-          <p class="lead left">One file does everything. GitHub opens with it filled in; press <b>Commit changes</b>. A few minutes later your README shows these cards, in this order and at these sizes, with your real figures, redrawn every day. What you already wrote in your README stays, under the cards.</p>
-          <div class="ask"><label class="note">Your profile repository <input id="repo" size="28" spellcheck="false"></label></div>
+        <div class="put">
+          <div class="ask"><input id="repo" size="18" spellcheck="false" aria-label="Your profile repository"><a class="button" id="apply" target="_blank" rel="noopener">Apply to my README</a></div>
           <p class="note" id="repostate"></p>
-          <div class="applybar"><a class="button" id="apply" target="_blank" rel="noopener">Apply to my README</a><button class="quiet" data-copy="flow">Copy the file</button></div>
         </div>
+      </div>
+      <div class="studio">
+        <aside class="side">
+          <div class="tabs" role="tablist">
+            <button role="tab" data-tab="layout" aria-selected="true">Layout</button>
+            <button role="tab" data-tab="cards" aria-selected="false">Cards</button>
+            <button role="tab" data-tab="style" aria-selected="false">Style</button>
+            <button role="tab" data-tab="extras" aria-selected="false">Counter &amp; stats</button>
+          </div>
+          <div class="tab" id="tab-layout" role="tabpanel">
+            <p class="note">Each layout is a whole README, ready as it is. Then drag cards in the README to move them, pull an edge to size them, or click one to change it.</p>
+            <div class="layouts" id="layouts" role="radiogroup" aria-label="Layouts"></div>
+          </div>
+          <div class="tab" id="tab-cards" role="tabpanel" hidden>
+            <div class="palette" id="palette" aria-label="Add a card"></div>
+            <div id="cardlist"></div>
+          </div>
+          <div class="tab" id="tab-style" role="tabpanel" hidden><div class="style" id="style"></div></div>
+          <div class="tab" id="tab-extras" role="tabpanel" hidden>
+            <p class="note">Built in and drawn by Gothic Git from your real GitHub numbers: the <b>Streak</b>, <b>Trophies</b>, <b>Figures</b>, <b>Activity graph</b>, <b>Languages</b> and <b>Skill tiles</b> cards. A visitor counter is on by default. The usual outside services are here too, one tick each.</p>
+            <div class="plugins" id="plugins"></div>
+          </div>
+        </aside>
+        <section class="readme-pane" aria-label="Your README"><div class="pane-head"><b>Your README</b><span class="note">as GitHub will show it</span><span class="note right">Commit the file and it looks like this on your profile</span></div><div id="preview"></div></section>
+      </div>
+      <details class="byhand"><summary>How Apply works, and the file itself</summary>
         <ol class="steps">
           <li>Press <b>Apply to my README</b>. GitHub opens a new file, <code>.github/workflows/gothic-git.yml</code>, already filled in.</li>
-          <li>Press <b>Commit changes</b>. That starts the drawing at once; the Actions tab shows it working.</li>
-          <li>In about five minutes the cards are on a branch named <code>gothic-cards</code>, and your README shows them between two hidden markers. Move the markers anywhere in your README and the cards go there.</li>
+          <li>Press <b>Commit changes</b>. That starts the drawing; the Actions tab shows it working.</li>
+          <li>In about five minutes the cards are on a branch named <code>gothic-cards</code>, and your README shows them between two hidden markers, above what you already wrote. It draws them again every day.</li>
         </ol>
-      </div>
-      <details class="byhand"><summary>See the file, or set it up by hand</summary>
-      <div class="out">
-        <div><div class="ask"><b>.github/workflows/gothic-git.yml</b><button class="quiet" data-copy="flow">Copy</button><button class="quiet" data-save="flow">Download</button></div><pre id="flow"></pre></div>
-        <div><div class="ask"><b>README.md</b><span class="note">what the file puts in it</span><button class="quiet" data-copy="readme">Copy</button></div><pre id="readme"></pre></div>
-      </div>
+        <div class="out">
+          <div><div class="ask"><b>.github/workflows/gothic-git.yml</b><button class="quiet" data-copy="flow">Copy</button><button class="quiet" data-save="flow">Download</button></div><pre id="flow"></pre></div>
+          <div><div class="ask"><b>README.md</b><span class="note">what the file puts in it</span><button class="quiet" data-copy="readme">Copy</button></div><pre id="readme"></pre></div>
+        </div>
       </details>
     </div>
   </div>
@@ -293,11 +346,13 @@ const $ = id => document.getElementById(id)
 const clean = v => String(v ?? '').replace(/[\r\n]+/g, ' ').replace(/;/g, ',').trim()
 const fmt = n => Number(n).toLocaleString('en-US')
 let facts = {}, repos = [], cards = [], user = '', profile = null, persona = PERSONAS[0], scores = [], honours = [], recent = {}
-const plugins = { gothic: true, visitors: false, stats: false, streak: false, trophies: false, graph: false }
+// A visitor counter is on from the start: the Gothic Git one once it runs, and until then a counter that needs no setup.
+const plugins = { gothic: false, visitors: true, stats: false, streak: false, trophies: false, graph: false }
 const STYLE = { glass: 'ruby', initial: 'illuminated', frame: 'rule', motion: 'auto', seed: 7 }
 // A shared counter that anyone may use, once one is running; people can still paste their own.
 const SHARED_COUNTER = ''
 let counterUrl = SHARED_COUNTER, counterLook = 'candle', counterLabel = 'pilgrims'
+if (SHARED_COUNTER) { plugins.gothic = true; plugins.visitors = false }
 
 const worker = new Worker('worker.js')
 const waiting = new Map()
@@ -395,7 +450,8 @@ async function make() {
     $('made').hidden = false
     render()
     $('status').textContent = ''
-    document.querySelector('#made .rule').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+    showTab('layout')
+    $('made').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })
     history.replaceState(null, '', `?user=${encodeURIComponent(user)}`)
   } catch (e) {
     $('status').textContent = e.message
@@ -598,6 +654,7 @@ function reorder() {
 }
 /** Shows which card is being changed, in the list and in the README. */
 function select(c, scroll) {
+  if (scroll) showTab('cards')
   for (const [k, el] of sectionOf) el.classList.toggle('sel', k === c)
   for (const el of document.querySelectorAll('#preview .pv')) el.classList.toggle('sel', el.card === c)
   if (scroll) sectionOf.get(c)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' })
@@ -643,12 +700,12 @@ function render() {
     const drop = document.createElement('button'); drop.className = 'quiet'; drop.textContent = 'Remove'
     drop.addEventListener('click', () => { cards.splice(cards.indexOf(c), 1); render() })
     head.append(grip, on, name, up, down, drop)
+    head.addEventListener('click', e => { if (e.target.closest('button, input')) return; select(c, false); el.classList.contains('sel') && el.scrollIntoView({ block: 'nearest' }) })
     const body = document.createElement('div'); body.className = 'body'
-    const canvas = document.createElement('canvas')
     const fields = document.createElement('div'); fields.className = 'fields'
     const shown = document.createElement('canvas')
     previewCanvas.set(c, shown)
-    const player = playerFor([canvas, shown])
+    const player = playerFor([shown])
     players.add(player)
     let timer = 0
     const redraw = () => { clearTimeout(timer); timer = setTimeout(() => draw(c, player), 300) }
@@ -656,7 +713,7 @@ function render() {
     if (c.kind !== 'badge') fields.append(sizes(c, redraw))
     if ((c.kind === 'activity' || c.kind === 'graph') && recent.source !== 'calendar') { const n = document.createElement('div'); n.className = 'note'; n.textContent = 'The contribution calendar did not answer just now, so here the glass shows recent public pushes. On GitHub the Action reads your whole year.'; fields.append(n) }
     if (c.kind === 'streak' || c.kind === 'trophies') { const n = document.createElement('div'); n.className = 'note'; n.textContent = 'Leave the figures empty and they come from your GitHub, fresh every day.'; fields.append(n) }
-    body.append(canvas, fields)
+    body.append(fields)
     el.append(head, body)
     box.append(el)
     draw(c, player)
@@ -716,9 +773,10 @@ function layout() {
       pane.append(img)
       continue
     }
-    const d = document.createElement('div'); d.className = 'ext'
-    d.textContent = k === 'gothic' ? 'Gothic Git visitor counter (add its address in the counter section below)' : `${p.label}, drawn live by its own service`
-    pane.append(d)
+    if (k === 'gothic') { const d = document.createElement('div'); d.className = 'ext'; d.textContent = 'Gothic Git counter: add its address under Counter & stats'; pane.append(d); continue }
+    const img = document.createElement('img'); img.className = 'ext-img'; img.alt = p.label; img.loading = 'lazy'; img.src = p.url(encodeURIComponent(user))
+    img.addEventListener('error', () => { const d = document.createElement('div'); d.className = 'ext'; d.textContent = `${p.label} did not answer just now; on your profile it draws live.`; img.replaceWith(d) })
+    pane.append(img)
   }
 }
 
@@ -1024,9 +1082,15 @@ function addCard(kind) {
     streak: { stats: '' }, trophies: { stats: '' }, typing: { text: `Hello, I'm ${facts.name || user};${persona.motto}` }, graph: { title: 'The last month', glass: STYLE.glass }, tiles: { title: 'Tools of the trade', items: (facts.user_languages || '').split(';').slice(0, 8).map(x => x.split('=')[0]).join(';') } }[kind]
   cards.push({ file: `${kind}-${n}.png`, kind, on: true, set: { ...set } })
   render()
-  const last = $('cardlist').lastElementChild
-  last && last.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' })
+  select(cards[cards.length - 1], true)
 }
+
+/** The side panel's tabs. */
+function showTab(name) {
+  for (const b of document.querySelectorAll('.tabs button')) b.setAttribute('aria-selected', String(b.dataset.tab === name))
+  for (const t of document.querySelectorAll('.side .tab')) t.hidden = t.id !== `tab-${name}`
+}
+for (const b of document.querySelectorAll('.tabs button')) b.addEventListener('click', () => showTab(b.dataset.tab))
 
 palette()
 styleBar()
