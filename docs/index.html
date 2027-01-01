@@ -181,6 +181,12 @@ a.button[aria-disabled="true"] { opacity: .45; pointer-events: none; }
 .stats-built .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 14px; }
 .stats-built .row button { font: inherit; font-size: 13px; padding: 3px 10px; border: 1px solid var(--red); background: var(--paper); color: var(--red); border-radius: 3px; cursor: pointer; }
 .stats-built .row button[disabled] { border-color: var(--line); color: var(--faint); cursor: default; }
+.views { display: inline-flex; border: 1px solid #d1d9e0; border-radius: 6px; overflow: hidden; }
+.views button { font: 13px -apple-system, 'Segoe UI', sans-serif; background: #f6f8fa; color: #1f2328; border: 0; border-radius: 0; padding: 4px 10px; min-height: 0; cursor: pointer; }
+.views button[aria-pressed="true"] { background: #7a1418; color: #fff; }
+#preview.fit { column-gap: 14px; }
+#preview.fit .row2, #preview.fit .ext-img, #preview.fit .ext { break-inside: avoid; }
+#preview.fit .row2 { margin: 3px 0; gap: 4px; }
 #preview .pv img.life { position: absolute; mix-blend-mode: multiply; pointer-events: none; image-rendering: auto; }
 #preview .ext-img { display: block; margin: 8px auto; max-width: 100%; }
 @media (max-width: 1000px) {
@@ -266,7 +272,7 @@ footer { margin: 60px 0 30px; font-size: 15px; color: var(--faint); text-align: 
             <div class="plugins" id="plugins"></div>
           </div>
         </aside>
-        <section class="readme-pane" aria-label="Your README"><div class="pane-head"><b>Your README</b><span class="note">as GitHub will show it</span><span class="note right">Commit the file and it looks like this on your profile</span></div><div id="preview"></div></section>
+        <section class="readme-pane" aria-label="Your README"><div class="pane-head"><b>Your README</b><span class="note">as GitHub will show it</span><span class="views right" role="group" aria-label="How to show the README"><button type="button" id="view-fit" aria-pressed="true">Whole README</button><button type="button" id="view-real" aria-pressed="false">Actual size</button></span></div><div id="preview"></div></section>
       </div>
       <details class="byhand"><summary>How Apply works, and the file itself</summary>
         <ol class="steps">
@@ -852,7 +858,43 @@ function layout() {
     img.addEventListener('error', () => { const d = document.createElement('div'); d.className = 'ext'; d.textContent = `${p.label} did not answer just now; on your profile it draws live.`; img.replaceWith(d) })
     pane.append(img)
   }
+  scheduleFit()
 }
+
+/** The whole README in one view: the README is laid in two, three or four columns, side by side, as few as let all
+ *  of it show without scrolling. Actual size shows it one card wide, as GitHub does. */
+let fitView = true, fitTimer = 0
+function fitPreview() {
+  const pane = $('preview'), box = pane.parentNode
+  if (!pane || !box) return
+  pane.classList.toggle('fit', fitView)
+  if (!fitView) { pane.style.columnCount = ''; return }
+  const P = box.clientWidth - 28
+  const room = box.clientHeight - (box.querySelector('.pane-head')?.offsetHeight || 40) - 40
+  // How tall the README is at full width, from each row's widest card.
+  let H = 0
+  for (const row of pane.querySelectorAll('.row2')) {
+    let h = 0
+    for (const pv of row.querySelectorAll('.pv')) {
+      const cv = pv.querySelector('canvas'), c = pv.card
+      const sh = SHAPE[c.kind] || [840, 200]
+      const aspect = cv && cv.width > 1 ? cv.height / cv.width : sh[1] / sh[0]
+      h = Math.max(h, P * showWidth(c) / 1000 * aspect)
+    }
+    H += h + 8
+  }
+  for (const e of pane.querySelectorAll('.ext-img, .ext')) H += 40
+  let n = 1
+  while (n < 4 && H / (n * n) > room) n++
+  pane.style.columnCount = n > 1 ? String(n) : ''
+}
+const scheduleFit = () => { clearTimeout(fitTimer); fitTimer = setTimeout(fitPreview, 60) }
+for (const [id, fit] of [['view-fit', true], ['view-real', false]]) $(id).addEventListener('click', () => {
+  fitView = fit
+  $('view-fit').setAttribute('aria-pressed', String(fit)); $('view-real').setAttribute('aria-pressed', String(!fit))
+  fitPreview()
+})
+addEventListener('resize', scheduleFit)
 
 /** Dragging a card in the README pane: it follows the pointer, and a red bar shows where it will land. */
 function grab(pv, c) {
@@ -918,7 +960,7 @@ function sizer(handle, pv, c, tag) {
   let s = null
   handle.addEventListener('pointerdown', e => {
     e.stopPropagation()
-    const pane = $('preview').getBoundingClientRect()
+    const pane = pv.parentNode.getBoundingClientRect()
     s = { x: e.clientX, w: showWidth(c), scale: 1000 / pane.width }
     handle.setPointerCapture(e.pointerId)
     pv.classList.add('sizing')
@@ -999,6 +1041,7 @@ function playerFor(canvases) {
         }
       }
       clearTimeout(timer); i = 0; show(frames.length - 1); tick()
+      scheduleFit()
     },
     stop() { stopped = true; clearTimeout(timer); io.disconnect(); for (const o of overlays.splice(0)) o.remove() },
   }
