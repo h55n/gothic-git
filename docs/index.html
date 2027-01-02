@@ -196,7 +196,8 @@ a.button[aria-disabled="true"] { opacity: .45; pointer-events: none; }
   .bar .facts { flex-wrap: wrap; }
   .studio { grid-template-columns: 1fr; }
   .side { max-height: 70vh; }
-  .readme-pane { max-height: 80vh; }
+  .readme-pane { max-height: none; order: -1; }
+  .pane-head .note, .views { display: none; }
 }
 
 .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: 18px; }
@@ -868,7 +869,8 @@ function fitPreview() {
   const pane = $('preview'), box = pane.parentNode
   if (!pane || !box) return
   pane.classList.toggle('fit', fitView)
-  if (!fitView) { pane.style.columnCount = ''; pane.style.maxWidth = ''; pane.style.margin = ''; return }
+  // On a phone the pane is one narrow column already: show the README at full width, as GitHub's app does.
+  if (!fitView || matchMedia('(max-width: 1000px)').matches) { pane.style.columnCount = ''; pane.style.maxWidth = ''; pane.style.margin = ''; return }
   const P = box.clientWidth - 28
   const room = box.clientHeight - (box.querySelector('.pane-head')?.offsetHeight || 40) - 40
   // How tall the README is at full width, from each row's widest card.
